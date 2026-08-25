@@ -1,0 +1,16 @@
+---
+description: ADP and expert ranks are not projection models; do not treat them as methods to reverse-engineer.
+alwaysApply: true
+---
+
+# ADP is not a projection method
+
+ADP is the average pick slot across mock/real drafts — crowd behavior, not a model and not a data-science output. Individual expert rank lists (Walter Football, etc.) are judgment calls without a published repeatable methodology. **Do not reverse-engineer ADP or expert ranks as if they were projection systems. Do not use ADP or ECR as a stand-in for point projections.**
+
+Closed-source competition that actually projects points: PFF (game script → team volume → matchup-split efficiency → outcome distribution), FantasyPros consensus *grading* (3-year rolling production as the accuracy yardstick, not a bottom-up model), independent ML builders.
+
+Open methodology worth testing: recency-and-context-weighted **ensemble of public point-projection sources** (CBS, ESPN, NumberFire, etc.). FantasyPros ECR / nflverse `ff_rankings` are still ranks, not that ensemble.
+
+If a test needs “other people’s projections” and the cache has no historical **point** forecasts, say the experiment is blocked. Do not substitute ADP, ECR, or prior PPG and call it an ensemble.
+
+PFF’s lever is splitting efficiency into player-controlled vs context-controlled (e.g. YBC = OL grade × opponent run-D; YAC ≈ player), not adding more raw play-level fields. V2/v4/v5 already showed more raw football data is not the lever that moved this engine.

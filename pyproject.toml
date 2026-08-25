@@ -1,0 +1,38 @@
+[project]
+name = "ppr-fantasy-engine"
+version = "0.1.0"
+description = "Historical PPR pattern engine — nflverse ingest, elite-finish correlations, 8-team 2026 draft rubric"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "nflreadpy>=0.1.5",
+  "pandas>=2.2",
+  "numpy>=2.0",
+  "scipy>=1.13",
+  "pyarrow>=16.0",
+  "httpx>=0.27",
+  "beautifulsoup4>=4.12",
+  "lxml>=5.0",
+]
+
+[project.scripts]
+ppr-engine = "ppr_engine.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ppr_engine"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]

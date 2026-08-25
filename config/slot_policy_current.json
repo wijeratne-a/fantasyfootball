@@ -1,0 +1,140 @@
+{
+  "version": "2026-08-22-hybrid-slot6",
+  "updated_at": "2026-08-22T00:39:00Z",
+  "league_size": 8,
+  "tested_seasons": "2011-2025",
+  "opponent_population": "adp_greedy",
+  "slots": [
+    {
+      "slot": 1,
+      "follow_mode": "engine",
+      "special_rules": [],
+      "evidence_artifact": "output/championship_audit.json",
+      "tested_seasons": "2011-2025",
+      "opponent_population": "adp_greedy",
+      "title_delta": 0.0487,
+      "ci_low": -0.0833,
+      "ci_high": 0.1728,
+      "confidence": "baseline_only",
+      "policy_conflict": false
+    },
+    {
+      "slot": 2,
+      "follow_mode": "hybrid",
+      "special_rules": [],
+      "evidence_artifact": "output/championship_audit.json",
+      "tested_seasons": "2011-2025",
+      "opponent_population": "adp_greedy",
+      "title_delta": 0.0052,
+      "ci_low": -0.0437,
+      "ci_high": 0.0558,
+      "confidence": "weak",
+      "policy_conflict": false,
+      "default_when_no_override": "adp"
+    },
+    {
+      "slot": 3,
+      "follow_mode": "hybrid",
+      "special_rules": [],
+      "evidence_artifact": "output/championship_audit.json",
+      "tested_seasons": "2011-2025",
+      "opponent_population": "adp_greedy",
+      "title_delta": -0.0007,
+      "ci_low": -0.0997,
+      "ci_high": 0.0960,
+      "confidence": "weak",
+      "policy_conflict": false,
+      "default_when_no_override": "adp"
+    },
+    {
+      "slot": 4,
+      "follow_mode": "adp",
+      "special_rules": [],
+      "evidence_artifact": "output/championship_audit.json",
+      "tested_seasons": "2011-2025",
+      "opponent_population": "adp_greedy",
+      "title_delta": -0.0443,
+      "ci_low": -0.1819,
+      "ci_high": 0.0742,
+      "confidence": "rejected",
+      "policy_conflict": false
+    },
+    {
+      "slot": 5,
+      "follow_mode": "engine",
+      "special_rules": [],
+      "evidence_artifact": "output/championship_audit.json",
+      "tested_seasons": "2011-2025",
+      "opponent_population": "adp_greedy",
+      "title_delta": 0.0458,
+      "ci_low": -0.0275,
+      "ci_high": 0.1247,
+      "confidence": "baseline_only",
+      "policy_conflict": false
+    },
+    {
+      "slot": 6,
+      "follow_mode": "hybrid",
+      "special_rules": [
+        {
+          "rule": "top2_te_no_reach_preference",
+          "enabled": true,
+          "condition": {
+            "round_max": 4,
+            "tier": "pre_draft_top_2_te",
+            "at_or_after_adp": true,
+            "inside_standard_candidate_window": true
+          },
+          "behavior": "preference_not_force"
+        }
+      ],
+      "policy_conflict": true,
+      "conflict_reason": "Latest championship audit selects ADP by point estimate (engine delta title -2.5pp), while last approved TE-tier experiment selected engine plus a no-reach top-2 TE preference. Both confidence intervals include zero.",
+      "evidence_artifacts": [
+        "output/championship_audit.json",
+        "output/te_tier_grid.json"
+      ],
+      "evidence_artifact": "output/championship_audit.json",
+      "tested_seasons": "2011-2025",
+      "opponent_population": "adp_greedy",
+      "title_delta": -0.0248,
+      "ci_low": -0.1305,
+      "ci_high": 0.0793,
+      "confidence": "weak",
+      "default_when_no_override": "adp",
+      "override_requirements": [
+        "candidate_inside_allowed_adp_window",
+        "positive_mispricing_at_or_above_hybrid_threshold",
+        "no_unresolved_live_status",
+        "information_confidence_not_low",
+        "does_not_violate_roster_floor"
+      ]
+    },
+    {
+      "slot": 7,
+      "follow_mode": "adp",
+      "special_rules": [],
+      "evidence_artifact": "output/championship_audit.json",
+      "tested_seasons": "2011-2025",
+      "opponent_population": "adp_greedy",
+      "title_delta": -0.0297,
+      "ci_low": -0.1520,
+      "ci_high": 0.0889,
+      "confidence": "rejected",
+      "policy_conflict": false
+    },
+    {
+      "slot": 8,
+      "follow_mode": "adp",
+      "special_rules": [],
+      "evidence_artifact": "output/championship_audit.json",
+      "tested_seasons": "2011-2025",
+      "opponent_population": "adp_greedy",
+      "title_delta": -0.0893,
+      "ci_low": -0.2205,
+      "ci_high": 0.0589,
+      "confidence": "rejected",
+      "policy_conflict": false
+    }
+  ]
+}

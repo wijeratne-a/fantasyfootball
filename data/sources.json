@@ -1,0 +1,9 @@
+[
+  {"url": "https://github.com/nflverse/nflverse-data", "source_tier": "play_by_play", "publisher": "nflverse", "topic": "pbp_stats_rosters"},
+  {"url": "https://nflreadpy.nflverse.com/", "source_tier": "play_by_play", "publisher": "nflreadpy", "topic": "ingest_api"},
+  {"url": "https://www.nflfastr.com/", "source_tier": "model_derived", "publisher": "nflfastR", "topic": "xpass_cp_xyac"},
+  {"url": "https://nextgenstats.nfl.com/", "source_tier": "public_ngs", "publisher": "NFL Next Gen Stats", "topic": "ryoe_yacoe"},
+  {"url": "https://fantasyfootballcalculator.com/api/v1/adp/ppr", "source_tier": "adp", "publisher": "Fantasy Football Calculator", "topic": "8team_ppr_adp"},
+  {"url": "https://github.com/nflverse/nflverse-data", "source_tier": "public_roster", "publisher": "nflverse schedules", "topic": "head_coaches"},
+  {"url": "https://www.pro-football-reference.com/", "source_tier": "public_pfr", "publisher": "Pro Football Reference", "topic": "snap_counts_advstats"}
+]
