@@ -99,15 +99,21 @@ def trade_flags(trades: pd.DataFrame, players: pd.DataFrame, seasons: pd.DataFra
         columns={"target_share": "prev_ts", "backfield_touch_share": "prev_bf"}
     )
     vol = tagged[tagged["acquired_via_trade"]].merge(prev, on=["player_id", "season"], how="left")
-    vol["share"] = pd.to_numeric(vol["prev_ts"], errors="coerce").fillna(
-        pd.to_numeric(vol["prev_bf"], errors="coerce")
-    ).fillna(0)
+    prev_ts = pd.to_numeric(vol.get("prev_ts"), errors="coerce")
+    prev_bf = pd.to_numeric(vol.get("prev_bf"), errors="coerce")
+    vol["share"] = prev_ts.where(prev_ts.notna(), prev_bf)
+    vol["prior_volume_missing"] = vol["share"].isna()
+    # Missing prior share is not a measured 0. Sum skips NaN; incomplete teams are flagged.
     team_out = (
-        vol.groupby(["season", "team", "pos"], dropna=False)["share"]
-        .sum()
-        .rename("trade_acquired_share")
+        vol.groupby(["season", "team", "pos"], dropna=False)
+        .agg(
+            trade_acquired_share=("share", "sum"),
+            trade_acquired_n=("share", "size"),
+            trade_acquired_n_missing=("prior_volume_missing", "sum"),
+        )
         .reset_index()
     )
+    team_out["trade_acquired_share_incomplete"] = team_out["trade_acquired_n_missing"].gt(0)
     return player_out, team_out
 
 

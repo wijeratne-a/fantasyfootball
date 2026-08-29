@@ -33,6 +33,7 @@ from ppr_engine.features import attach_next_man
 from ppr_engine.ingest import load_table
 from ppr_engine.model import fit_p_elite, predict_p_elite
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 HOLDOUT_YEARS = list(BACKTEST_SEASONS)
 # "Clearly above" ADP: engine 5/5 precision must beat the ADP top-N rate.
@@ -42,6 +43,7 @@ ADP_MARGIN = 0.0
 def run_backtest(matrix: pd.DataFrame | None = None) -> dict:
     """Fit on [2022, T−1], score year T with T−1 features + T ADP, label with T elite."""
     ensure_dirs()
+    assert_locked_scoring(where="backtest")
     df = matrix if matrix is not None else load_table("feature_matrix")
     df = df[df["season"].isin(SEASONS)].copy()
     if "next_man_target" not in df.columns or "short_sample" not in df.columns:

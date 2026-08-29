@@ -1,0 +1,20 @@
+---
+description: Operating truth — draft engine vs season-points product; frozen surfaces; P0–P6 is the roadmap not a menu.
+alwaysApply: true
+---
+
+# Process-clean, product-incomplete
+
+This is an 8-team PPR **draft engine** (Spec A P(elite) + `z(e_ppg)`). `e_points = e_ppg × e_games` is a **display identity**. Production does not pick from season points. Folding `e_points` into DraftScore would reorder 43/73 injury-up movers ≥5 ranks and needs `promotion.evaluate()`.
+
+`information_confidence=high` means the row joined, not a calibrated forecast. P10–P90 are cohort residual bands, not coverage-tested intervals. Do not round them up or rename completeness as confidence.
+
+**Frozen (do not edit unless promotion clears all five bars):** `model.py` Spec A, `draft_score.py` (δ = `e_ppg_z` only), `slot_policy.py` / `slot_policy_current.json`, `live_status.py` / `overlay_gate.json` (`production: false`), `pick_dispatch.py`. Scoring lock `ppr_8team_v1` / `dae0e05e986e5fe0`. Walk-forward only. No K-fold. Title CI lo > 0 or it is a tie. Overlay fail-closed. No silent fills. Do not retrain on 2026 ADP. Research must not import `pick_dispatch`.
+
+**Roadmap is ordered, not a menu:** `reports/project_state_and_accuracy_roadmap.md` P0→P6. P0 = display-only trust bugs (do not remap `e_ppg`). P1+ is research, not a pre-draft rush. Do not swap v6a (MAE 2.776) or hazard because the CSV looks better.
+
+Season-PPR incumbent is prior PPG × production bins (veteran MAE **45.05**, n=6,534), not production ridge × bins (**49.33** veterans). Isolated PPG leaderboards (v4 2.846, v6a 2.776) are not season-total wins. `EP_FEATURES` is **frozen**: adding volume/efficiency/age to prior PPG **hurt** (volume Δ +2.97, CI [+2.35, +3.47]).
+
+Research may add **one** non-collinear, point-in-time-valid feature at a time vs prior×bins, walk-forward only, year-block CI upper bound < 0, no QB/RB/WR/TE reversal, via `uv run ppr-engine season-ppr-research-loop`. Eligible candidates must name a diagnosed slice and a PIT source. No eligible candidate currently exists. Do not retry trees, raw xFP, generic OC, vacated-volume shrink, v4/v6a×bins, or hazard-as-a-fifth-arm. Do not call `data_completeness` confidence. Intervals stay `uncalibrated` until coverage passes. Empty 2026 injury feed is not health. DraftScore slot-1 26.7% vs ADP 20.0% and pooled 9.2% vs 12.5% both have title CIs that include zero.
+
+`information_confidence=high` means the row joined, not a calibrated forecast. P10–P90 are cohort residual bands, not coverage-tested intervals. Do not round them up or rename completeness as confidence.

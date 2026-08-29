@@ -35,6 +35,7 @@ from ppr_engine.lineup_ev import replacement_ppg, team_bye_table
 from ppr_engine.market import eligible_history
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
 from ppr_engine.points import e_ppg_metrics
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 OPPONENT_KINDS = ("adp_value", "human", "market", "adversarial")
 KIND_SEED = {"adp": 1, "adp_value": 2, "human": 3, "market": 4, "adversarial": 5}
@@ -113,6 +114,7 @@ def run_championship_audit(
     seed: int = CHAMPIONSHIP_SEED,
 ) -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="championship_audit")
     n_teams = normalize_league(n_teams)
     df = matrix if matrix is not None else load_table("feature_matrix")
     if preds is None:

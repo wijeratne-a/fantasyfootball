@@ -262,6 +262,59 @@ def ingest_opportunity(nfl, seasons: list[int], refresh: bool) -> pd.DataFrame:
     return cached_or_fetch("ff_opportunity", _fn, refresh, required_seasons=seasons)
 
 
+FTN_CHARTING_START = 2022
+FTN_KEEP = [
+    "nflverse_game_id",
+    "nflverse_play_id",
+    "ftn_game_id",
+    "ftn_play_id",
+    "season",
+    "week",
+    "is_catchable_ball",
+    "is_drop",
+    "is_contested_ball",
+    "is_throw_away",
+    "is_interception_worthy",
+    "n_offense_backfield",
+    "qb_location",
+    "is_screen_pass",
+    "is_rpo",
+    "is_play_action",
+    "is_motion",
+]
+
+
+def ingest_ftn_charting(nfl=None, seasons: list[int] | None = None, refresh: bool = False) -> pd.DataFrame:
+    """FTN charting via nflverse (2022+). CC-BY-SA: attribute 'FTN Data via nflverse'."""
+    if nfl is None:
+        nfl = _load_nfl()
+    if seasons is None:
+        seasons = [s for s in SEASONS if s >= FTN_CHARTING_START]
+    else:
+        seasons = [s for s in seasons if s >= FTN_CHARTING_START]
+
+    def _fn():
+        frames = []
+        for season in seasons:
+            try:
+                raw = _to_pandas(nfl.load_ftn_charting(season))
+            except Exception as exc:  # noqa: BLE001
+                print(f"    ftn_charting {season} skipped: {exc}")
+                continue
+            if raw is None or raw.empty:
+                continue
+            cols = [c for c in FTN_KEEP if c in raw.columns]
+            if "season" not in cols and "season" not in raw.columns:
+                raw = raw.copy()
+                raw["season"] = season
+                cols = [c for c in FTN_KEEP if c in raw.columns]
+            frames.append(raw[cols].copy())
+            del raw
+        return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+    return cached_or_fetch("ftn_charting", _fn, refresh, required_seasons=seasons)
+
+
 def ingest_players(nfl, refresh: bool) -> pd.DataFrame:
     return cached_or_fetch("players", lambda: _to_pandas(nfl.load_players()), refresh)
 
@@ -665,6 +718,10 @@ def run_ingest(refresh: bool = False) -> dict[str, int]:
         tables["participation_dropbacks"] = ingest_participation_dropbacks(refresh)
     except Exception as exc:  # noqa: BLE001
         print(f"  participation_dropbacks skipped ({exc})")
+    try:
+        tables["ftn_charting"] = ingest_ftn_charting(nfl, hist, refresh)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ftn_charting skipped ({exc})")
     tables["trades"] = ingest_trades(nfl, refresh)
     tables["injuries"] = ingest_injuries(nfl, hist, refresh)
     tables["injuries_2026"] = ingest_injuries_current(nfl, refresh)

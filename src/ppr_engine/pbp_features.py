@@ -219,6 +219,9 @@ def player_pbp_features(pbp: pd.DataFrame) -> pd.DataFrame:
 
     out["target_share"] = out["targets"] / out["team_targets"].replace(0, np.nan)
     out["air_yards_share"] = out["rec_air_yards"] / out["team_air_yards"].replace(0, np.nan)
+    out["rush_share"] = out["carries"] / out["team_rushes"].replace(0, np.nan)
+    # (carries+targets) / (team rushes+targets). Not RB carry share of RB carries.
+    # Summing this over RBs only is ~0.50, not 1.0. Use attach_rb_volume_shares for that.
     out["backfield_touch_share"] = (out["carries"].fillna(0) + out["targets"].fillna(0)) / (
         out["team_rushes"].fillna(0) + out["team_targets"].fillna(0)
     ).replace(0, np.nan)
@@ -233,6 +236,37 @@ def player_pbp_features(pbp: pd.DataFrame) -> pd.DataFrame:
         out["targets"].fillna(0) + out["carries"].fillna(0)
     ).replace(0, np.nan)
     out["xfp"] = out["xfp_targets"].fillna(0) + out["xfp_carries"].fillna(0)
+    return out
+
+
+def attach_rb_volume_shares(df: pd.DataFrame) -> pd.DataFrame:
+    """RB carries / team RB carries and RB targets / team RB targets.
+
+    Requires ``pos``. Distinct from ``backfield_touch_share``, which mixes
+    carries+targets over all team rushes+targets and cannot sum to 1 among RBs.
+    Non-RBs are left as NaN so a later fillna(0) cannot look like a measured 0.
+    """
+    out = df.copy()
+    out["rb_carry_share"] = np.nan
+    out["rb_target_share"] = np.nan
+    if "pos" not in out.columns:
+        return out
+    car_col = "sum_carries" if "sum_carries" in out.columns else ("carries" if "carries" in out.columns else None)
+    tgt_col = "sum_targets" if "sum_targets" in out.columns else ("targets" if "targets" in out.columns else None)
+    keys = [c for c in ("season", "team") if c in out.columns]
+    if not keys or car_col is None:
+        return out
+    rb = out["pos"].astype(str).eq("RB")
+    if not rb.any():
+        return out
+    work = out.loc[rb, keys].copy()
+    work["_car"] = _num(out.loc[rb, car_col]).to_numpy()
+    work["_team_car"] = work.groupby(keys, dropna=False)["_car"].transform("sum")
+    out.loc[rb, "rb_carry_share"] = (work["_car"] / work["_team_car"].replace(0, np.nan)).to_numpy()
+    if tgt_col is not None:
+        work["_tgt"] = _num(out.loc[rb, tgt_col]).to_numpy()
+        work["_team_tgt"] = work.groupby(keys, dropna=False)["_tgt"].transform("sum")
+        out.loc[rb, "rb_target_share"] = (work["_tgt"] / work["_team_tgt"].replace(0, np.nan)).to_numpy()
     return out
 
 

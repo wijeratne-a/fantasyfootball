@@ -1,0 +1,159 @@
+{
+  "attempts_by_day": {},
+  "by_video": {
+    "iievjJg0tHQ": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=iievjJg0tHQ! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "rad41JDQvy8": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=rad41JDQvy8! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "fB-ANhR2iAM": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=fB-ANhR2iAM! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "Loj5oS6vKfg": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=Loj5oS6vKfg! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "0zXnrwY85wA": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=0zXnrwY85wA! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "Kma2Dd9wWUw": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=Kma2Dd9wWUw! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "LTiNVvZSvjA": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=LTiNVvZSvjA! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "dnDDTkkkRVU": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=dnDDTkkkRVU! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "vfynKvpALhQ": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=vfynKvpALhQ! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "eiPSip_j20s": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=eiPSip_j20s! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "f4o5i4kreu0": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=f4o5i4kreu0! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "hTMwP6OmWQU": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=hTMwP6OmWQU! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "U81Bk8YVoZ8": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=U81Bk8YVoZ8! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "7QRD-hgeEc0": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=7QRD-hgeEc0! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "E1rOMqQoAH4": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=E1rOMqQoAH4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "Az_sNyGLKr4": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=Az_sNyGLKr4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "AjV0Z_hm2Bs": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=AjV0Z_hm2Bs! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "zH6JlHF2aHY": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=zH6JlHF2aHY! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "C2XhSbKpnBk": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=C2XhSbKpnBk! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "YldgK-1J5XI": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=YldgK-1J5XI! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "X04qRjAsv7s": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=X04qRjAsv7s! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    },
+    "lrDt67HelMc": {
+      "attempts": 1,
+      "last_status": "retrieval_failed",
+      "last_error": "IpBlocked: \nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=lrDt67HelMc! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platf",
+      "last_attempt_at_utc": "2026-08-29T00:00:43.277874+00:00",
+      "next_eligible_at_utc": "2026-08-30T00:00:43.277874+00:00"
+    }
+  }
+}

@@ -18,6 +18,8 @@ from ppr_engine.config import (
     SEASONS,
     SKILL_POSITIONS,
 )
+from ppr_engine.names import norm_name
+from ppr_engine.pbp_features import attach_rb_volume_shares
 from ppr_engine.draft_sim import snake_slots
 from ppr_engine.ingest import load_table
 from ppr_engine.lineup_ev import replacement_ppg
@@ -30,7 +32,7 @@ from ppr_engine.points import (
     fit_e_ppg,
     predict_e_ppg,
 )
-from ppr_engine.scoring_spec import scoring_hash, scoring_spec
+from ppr_engine.scoring_spec import assert_locked_scoring, scoring_hash, scoring_spec
 
 MODEL_VERSION = "projection_v2_2026.08.22_research"
 # Route columns are snap-derived proxies. Do not treat as charted routes.
@@ -416,26 +418,203 @@ def feature_importance(models: dict[str, dict]) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values(["pos", "abs_weight"], ascending=[True, False])
 
 
-def team_opportunity_budgets(board: pd.DataFrame) -> pd.DataFrame:
-    """Reconcile implied team targets/touches. Proxies only — not true routes."""
+def _first_num(df: pd.DataFrame, names: tuple[str, ...]) -> pd.Series:
+    """First present numeric column. Missing columns stay all-NaN, never a silent 0."""
+    out = pd.Series(np.nan, index=df.index, dtype=float)
+    for name in names:
+        if name not in df.columns:
+            continue
+        s = _num(df[name])
+        out = out.where(out.notna(), s)
+    return out
+
+
+def attach_prior_volume(board: pd.DataFrame, hist: pd.DataFrame, *, prior_season: int | None = None) -> pd.DataFrame:
+    """Join N-1 usage onto a slim 2026 board. apply_2026 drops several prev_* volume cols."""
+    out = board.copy()
+    if hist is None or hist.empty or "player_id" not in out.columns:
+        return out
+    season = int(prior_season if prior_season is not None else APPLY_SEASON - 1)
+    h = hist.copy()
+    h["season"] = pd.to_numeric(h.get("season"), errors="coerce")
+    h = h[h["season"].eq(season)]
+    if h.empty:
+        return out
+    h = attach_rb_volume_shares(h)
+    keep = [
+        c
+        for c in [
+            "player_id",
+            "target_share",
+            "backfield_touch_share",
+            "rb_carry_share",
+            "rb_target_share",
+            "sum_carries",
+            "sum_targets",
+            "team",
+        ]
+        if c in h.columns
+    ]
+    if "player_id" not in keep:
+        return out
+    prior = h[keep].drop_duplicates("player_id", keep="first").rename(
+        columns={c: f"hist_{c}" for c in keep if c != "player_id"}
+    )
+    out["player_id"] = out["player_id"].astype(str)
+    prior["player_id"] = prior["player_id"].astype(str)
+    out = out.merge(prior, on="player_id", how="left")
+    # Injured / missed N-1: ADP names with no player_id still may have an earlier NFL season.
+    if "name" in out.columns and "pos" in out.columns:
+        need = pd.Series(True, index=out.index)
+        if "hist_sum_carries" in out.columns:
+            need = out["hist_sum_carries"].isna()
+        elif "hist_target_share" in out.columns:
+            need = out["hist_target_share"].isna()
+        if need.any():
+            h2 = hist.copy()
+            h2["season"] = pd.to_numeric(h2.get("season"), errors="coerce")
+            h2 = h2[h2["season"].le(season)]
+            name_col = "player_name" if "player_name" in h2.columns else ("name" if "name" in h2.columns else None)
+            if name_col and not h2.empty:
+                h2["name_norm"] = h2[name_col].map(norm_name)
+                h2 = attach_rb_volume_shares(h2)
+                h2 = h2.sort_values("season").drop_duplicates(["name_norm", "pos"], keep="last")
+                keep2 = [c for c in keep if c in h2.columns]
+                extra_cols = keep2 + ["name_norm"]
+                if "pos" in h2.columns:
+                    extra_cols = extra_cols + ["pos"]
+                extra = h2[extra_cols].rename(
+                    columns={c: f"hist_{c}" for c in keep2 if c != "player_id"}
+                )
+                extra = extra.rename(columns={"player_id": "hist_player_id_namejoin"})
+                out["_name_norm"] = out["name"].map(norm_name)
+                dup_keys = [c for c in ["name_norm", "pos"] if c in extra.columns]
+                extra = extra.drop_duplicates(dup_keys, keep="last") if dup_keys else extra
+                tmp = out.loc[need, ["_name_norm", "pos"]].reset_index()
+                hit = tmp.merge(
+                    extra,
+                    left_on=["_name_norm", "pos"],
+                    right_on=["name_norm", "pos"],
+                    how="left",
+                ).set_index("index")
+                for c in hit.columns:
+                    if c in {"_name_norm", "name_norm", "pos", "hist_player_id_namejoin"}:
+                        continue
+                    if c not in out.columns:
+                        out[c] = pd.Series(pd.NA, index=out.index, dtype=object)
+                    cur = out.loc[hit.index, c]
+                    incoming = hit[c]
+                    out.loc[hit.index, c] = cur.where(cur.notna(), incoming)
+                if "hist_player_id_namejoin" in hit.columns:
+                    if "hist_player_id_namejoin" not in out.columns:
+                        out["hist_player_id_namejoin"] = pd.Series(pd.NA, index=out.index, dtype=object)
+                    cur = out.loc[hit.index, "hist_player_id_namejoin"]
+                    out.loc[hit.index, "hist_player_id_namejoin"] = cur.where(
+                        cur.notna(), hit["hist_player_id_namejoin"]
+                    )
+                    pid = out["player_id"].astype(str)
+                    bad = pid.isin(["nan", "None", ""]) | out["player_id"].isna()
+                    out.loc[bad, "player_id"] = out.loc[bad, "hist_player_id_namejoin"]
+                out = out.drop(columns=["_name_norm"], errors="ignore")
+    aliases = {
+        "target_share_prior": ("hist_target_share",),
+        "prev_target_share": ("hist_target_share",),
+        "prev_backfield_touch_share": ("hist_backfield_touch_share",),
+        "prev_rb_carry_share": ("hist_rb_carry_share",),
+        "prev_rb_target_share": ("hist_rb_target_share",),
+        "prev_sum_carries": ("hist_sum_carries",),
+        "prev_sum_targets": ("hist_sum_targets",),
+    }
+    for dest, srcs in aliases.items():
+        src_val = None
+        for src in srcs:
+            if src in out.columns:
+                src_val = _num(out[src])
+                break
+        if src_val is None:
+            continue
+        if dest not in out.columns:
+            out[dest] = src_val
+        else:
+            dest_s = _num(out[dest])
+            out[dest] = dest_s.where(dest_s.notna(), src_val)
+    return out
+
+
+def team_opportunity_budgets(
+    board: pd.DataFrame,
+    hist: pd.DataFrame | None = None,
+    *,
+    prior_season: int | None = None,
+) -> pd.DataFrame:
+    """Reconcile implied team targets / RB carries. Proxies only — not true routes.
+
+    Does not fill missing shares with 0. RB carry share is RB carries / team RB
+    carries on the joined prior-season roster, not backfield_touch_share.
+    """
     b = board[board["pos"].isin(SKILL_POSITIONS)].copy()
-    ts = _num(b.get("target_share_prior", b.get("prev_target_share")))
-    tch = _num(b.get("prev_backfield_touch_share"))
+    if hist is not None and not hist.empty:
+        b = attach_prior_volume(b, hist, prior_season=prior_season)
+        h = hist.copy()
+        h["season"] = pd.to_numeric(h.get("season"), errors="coerce")
+        season = int(prior_season if prior_season is not None else APPLY_SEASON - 1)
+        h = attach_rb_volume_shares(h[h["season"].eq(season)])
+    else:
+        h = pd.DataFrame()
+        b = attach_rb_volume_shares(b)
+    ts = _first_num(b, ("target_share_prior", "prev_target_share", "target_share"))
+    bf = _first_num(b, ("prev_backfield_touch_share", "backfield_touch_share"))
+    rb_cs = _first_num(b, ("prev_rb_carry_share", "rb_carry_share"))
     rows = []
     for team, g in b.groupby(b["team"].astype(str)):
-        wr_te = g[g["pos"].isin(["WR", "TE"])]
         rb = g[g["pos"].eq("RB")]
-        tgt = ts.reindex(wr_te.index).fillna(0).sum() + ts.reindex(rb.index).fillna(0).sum()
-        touch = tch.reindex(rb.index).fillna(0).sum()
+        ts_g = ts.reindex(g.index)
+        tgt = float(ts_g.fillna(0).sum())
+        n_ts = int(ts_g.notna().sum())
+        bf_rb = bf.reindex(rb.index)
+        cs_rb = rb_cs.reindex(rb.index)
+        n_bf = int(bf_rb.notna().sum())
+        n_cs = int(cs_rb.notna().sum())
+        if h.empty or "pos" not in h.columns or "team" not in h.columns:
+            hist_rb = pd.DataFrame()
+        else:
+            hist_rb = h[(h["pos"].astype(str).eq("RB")) & (h["team"].astype(str).eq(str(team)))]
+        team_rb_carries = (
+            float(pd.to_numeric(hist_rb["sum_carries"], errors="coerce").sum())
+            if not hist_rb.empty and "sum_carries" in hist_rb.columns
+            else np.nan
+        )
+        car_col = "prev_sum_carries" if "prev_sum_carries" in rb.columns else (
+            "sum_carries" if "sum_carries" in rb.columns else None
+        )
+        board_rb_carries = float(pd.to_numeric(rb[car_col], errors="coerce").sum()) if car_col else np.nan
+        coverage = (
+            board_rb_carries / team_rb_carries
+            if team_rb_carries and np.isfinite(team_rb_carries) and team_rb_carries > 0
+            else np.nan
+        )
         rows.append(
             {
                 "team": team,
                 "n_skill": int(len(g)),
-                "implied_target_share_sum": float(tgt),
-                "implied_rb_touch_share_sum": float(touch),
-                "target_share_overallocated": bool(tgt > 1.15),
-                "rb_touch_overallocated": bool(touch > 1.15),
-                "note": "Prior-year shares; not a current-season volume forecast",
+                "n_rb": int(len(rb)),
+                "n_with_target_share": n_ts,
+                "n_rb_with_backfield_share": n_bf,
+                "n_rb_with_carry_share": n_cs,
+                "implied_target_share_sum": tgt,
+                "target_share_leakage": float(1.0 - tgt) if n_ts else np.nan,
+                "implied_rb_touch_share_sum": float(bf_rb.sum()) if n_bf else np.nan,
+                "implied_rb_carry_share_sum": float(cs_rb.sum()) if n_cs else np.nan,
+                "board_rb_carry_coverage": float(coverage) if coverage == coverage else np.nan,
+                "target_share_overallocated": bool(n_ts and tgt > 1.15),
+                "rb_touch_overallocated": bool(n_bf and float(bf_rb.sum()) > 1.15),
+                "rb_carry_overallocated": bool(n_cs and float(cs_rb.sum()) > 1.15),
+                "rb_touch_column_missing": bool(len(rb) > 0 and n_bf == 0 and n_cs == 0),
+                "note": (
+                    "Prior-year shares on the ADP board; not a current-season volume forecast. "
+                    "implied_rb_carry_share_sum is RB carries / team RB carries among boarded RBs. "
+                    "implied_rb_touch_share_sum is backfield_touch_share (carries+targets)/(rushes+targets)."
+                ),
             }
         )
     return pd.DataFrame(rows).sort_values("implied_target_share_sum", ascending=False)
@@ -849,7 +1028,7 @@ def _fmt(v, d: int = 2):
 def run_projection_v2() -> dict:
     ensure_dirs()
     spec = scoring_spec()
-    shash = scoring_hash(spec)
+    shash = assert_locked_scoring(where="projection_v2")
     matrix = load_table("feature_matrix")
     print("  walk-forward Projection V2…")
     oos, metrics, extras = walkforward(matrix)
@@ -881,7 +1060,7 @@ def run_projection_v2() -> dict:
             if c in scored.columns
         ]
     ].copy()
-    budgets = team_opportunity_budgets(scored)
+    budgets = team_opportunity_budgets(scored, hist=hist)
     live = live_availability_table()
     ctx = context_quality()
     champ = roster_points_sim(oos)
@@ -912,7 +1091,7 @@ def run_projection_v2() -> dict:
         "p_market",
         "mispricing",
         "projection_confidence",
-        "information_confidence",
+        "data_completeness",
         "live_status",
         "live_effect",
         "main_projection_drivers",

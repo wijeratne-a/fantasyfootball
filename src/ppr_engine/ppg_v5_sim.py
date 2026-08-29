@@ -50,6 +50,7 @@ from ppr_engine.ppg_v5 import (
     _pid,
     _pos_mean_xfp,
     component_xfp,
+    confirm_scoring,
     is_nfl_gsis,
 )
 from ppr_engine.projection_baseline import assign_cohort
@@ -421,7 +422,7 @@ def run_ppg_v5_sims(
     ensure_dirs()
     n_teams = normalize_league(n_teams)
     n_draws = MC_DRAWS if n_draws is None else int(n_draws)
-    print(f"  scoring hash {scoring_hash()}", flush=True)
+    print(f"  scoring hash {confirm_scoring()}", flush=True)
     board = pd.read_csv(OUTPUT_DIR / "board_2026.csv")
     print("  scoring every 2026 draft player (rookie wiring fix on)…", flush=True)
     scored, rook_fix = forecast_2026_board_v5(hist, board, oos, folds)

@@ -32,7 +32,7 @@ from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
 from ppr_engine.points import attach_e_ppg_z
 from ppr_engine.projection_baseline import MODEL_VERSION as BASELINE_VERSION, shrink_prior_ppg
 from ppr_engine.projection_v2 import MODEL_VERSION as V2_VERSION, walkforward
-from ppr_engine.scoring_spec import scoring_hash
+from ppr_engine.scoring_spec import assert_locked_scoring, scoring_hash
 
 MODEL_VERSION = "projection_championship_2026.08.25_research"
 FROZEN_COLS = ("adp", "p_model", "p_market", "mispricing", "health_factor", "p_plays", "e_games")
@@ -629,6 +629,7 @@ def run_projection_championship(
     skip_opponents: bool = False,
 ) -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="projection_championship")
     n_teams = normalize_league(n_teams)
     n_draws = MC_DRAWS if n_draws is None else int(n_draws)
     n_draws_fast = MC_DRAWS_FAST if n_draws_fast is None else int(n_draws_fast)

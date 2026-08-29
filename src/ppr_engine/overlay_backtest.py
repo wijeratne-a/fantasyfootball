@@ -23,6 +23,7 @@ from ppr_engine.live_status import (
 )
 from ppr_engine.market import eligible_history
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 
 POLICIES = ("none", "official", "high_confidence", "full")
@@ -113,6 +114,7 @@ def _apply_policy(board: pd.DataFrame, injuries: pd.DataFrame, year: int, as_of:
 
 def run_overlay_backtest(*, n_teams: int = LEAGUE_TEAMS, draft_eval: bool = True) -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="overlay_backtest")
     try:
         injuries = load_table("injuries")
     except FileNotFoundError:

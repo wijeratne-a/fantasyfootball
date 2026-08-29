@@ -1,0 +1,35 @@
+{
+  "channel_name": "Fantasy Stock Exchange",
+  "channel_handle": "@FantasyStockExchange",
+  "channel_id": "UCnW5EElk92fFI1htFAKKunQ",
+  "channel_url": "https://www.youtube.com/@FantasyStockExchange",
+  "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCnW5EElk92fFI1htFAKKunQ",
+  "lookback_days": 21,
+  "language_fallback": ["en", "en-US", "en-GB"],
+  "short_duration_seconds": 60,
+  "claim_context_segments": 4,
+  "expiry_days": {
+    "injury": 7,
+    "role_usage": 7,
+    "depth_chart": 7,
+    "transaction": null,
+    "eligibility": null,
+    "rookie_profile": 7,
+    "projection": 21,
+    "draft_strategy": 21,
+    "retrospective": 21,
+    "unstructured_opinion": 21
+  },
+  "rate_limit_seconds": 1.0,
+  "scoring_hash": "dae0e05e986e5fe0",
+  "caption_retry": {
+    "max_per_run": 3,
+    "max_per_day": 6,
+    "base_backoff_hours": 24,
+    "max_backoff_hours": 168,
+    "retryable_statuses": ["retrieval_failed", "language_unavailable", "unknown"],
+    "never_retry_statuses": ["disabled", "not_yet_published"],
+    "max_hydrate_per_run": 5,
+    "max_new_fetches_per_run": 3
+  }
+}

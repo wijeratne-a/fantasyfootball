@@ -17,6 +17,8 @@ from ppr_engine.ingest import load_table
 from ppr_engine.lineup_ev import replacement_ppg, team_bye_table
 from ppr_engine.market import eligible_history
 from ppr_engine.media_drafts import (
+    POINTS_ACCURACY_EXCLUDED,
+    POINTS_ACCURACY_EXCLUSION_REASON,
     STRATEGY_RULES,
     load_media_library,
     resolve_calls,
@@ -25,6 +27,7 @@ from ppr_engine.media_drafts import (
 )
 from ppr_engine.names import norm_name
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 
 def _adp_rank_in_pos(board: pd.DataFrame) -> pd.Series:
@@ -124,6 +127,8 @@ def _score_targets(snap: dict, board: pd.DataFrame) -> list[dict]:
 
 def run_media_backtest(*, n_teams: int = LEAGUE_TEAMS) -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="media_draft_backtest")
+    assert POINTS_ACCURACY_EXCLUDED, POINTS_ACCURACY_EXCLUSION_REASON
     lib = load_media_library()
     try:
         matrix = load_table("feature_matrix")
@@ -290,8 +295,10 @@ def run_media_backtest(*, n_teams: int = LEAGUE_TEAMS) -> dict:
         ),
         "note": (
             "Media is a hypothesis library. Two completed years cannot set DraftScore weights. "
-            "The media picker is research-only and is not on SLOT_FOLLOW."
+            "The media picker is research-only and is not on SLOT_FOLLOW. "
+            + POINTS_ACCURACY_EXCLUSION_REASON
         ),
+        "points_accuracy_excluded": POINTS_ACCURACY_EXCLUDED,
         "target_hit_rate": float(np.mean([1.0 if r["hit"] else 0.0 for r in tgt])) if tgt else None,
         "fade_hit_rate": float(np.mean([1.0 if r["hit"] else 0.0 for r in fad])) if fad else None,
         "n_targets_scored": len(tgt),

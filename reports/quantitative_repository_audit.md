@@ -3,6 +3,8 @@
 Research audit only. Scoring spec `ppr_8team_v1`, hash `dae0e05e986e5fe0`.
 **Production Spec A, DraftScore, slot policy, overlay gate, and `ppr-engine pick` were not modified.**
 
+Also in this package and not in the first pass of this audit: `consistency_audit.py` (title-rate artifacts compared only when experiment manifests match) and `turn_policy.py` (slots 4/6/7/8 R1–6 policy grid vs ADP; CLI `turn-policy-grid`). Production already consumes slot/TE overlays via `config.py` `SLOT_R16_POLICY` / `slot_policy.py`; those two files are research/reconciliation, not a second live picker.
+
 Generated 2026-08-25. Evidence is from source in `src/ppr_engine/`, cached tables, and already-run walk-forwards (v4/v5/v6, projection V2/V3, points-prediction audit).
 
 ## Executive verdict
@@ -71,7 +73,7 @@ Measured leakage (mean of `1 − Σ shares` over teams; negative = underallocati
 | Realized `target_share` | 2011–2025, 480 team-seasons | 0.9984 | **0.16%** | Definitionally ≈ 0; player/team_targets |
 | Lagged `prev_target_share` on next-year roster | 2011–2025 | 0.8964 | **10.36%** | Departed players + rookies |
 | 2026 board lagged TS (`projection_v2_team_opportunity_budgets_CURRENT.csv`) | 32 teams | 0.6661 | **33.39%** | 0 teams > 1.15; 22 teams < 0.70; 4 teams < 0.50 |
-| RB `prev_backfield_touch_share` on 2026 board | 32 teams | **0.00** | n/a | Audit column empty / wrong join |
+| RB `prev_backfield_touch_share` on 2026 board | 32 teams | **0.00** (pre-fix) | n/a | `apply_2026` copied then **dropped** the column; `team_opportunity_budgets` filled missing with 0. Fixed: join prior-season hist + `rb_carry_share`. |
 | Realized RB-only Σ `backfield_touch_share` | 2011–2025 | 0.498 | ~50% | Feature is (carries+targets)/(team_rushes+team_targets), not RB carry share of RB carries |
 
 **Total volume leakage across 32 teams on the current 2026 board is not 0.00%.** Mean underallocation of lagged target share is **33.39%**. Carry/touch reconciliation is **not measured** (zeros). Production DraftScore does not consume these sums.
@@ -97,7 +99,7 @@ Monte Carlo: `MC_DRAWS=400` weekly outcome noise, seed 2026, 8-team snake, ADP-g
 | Slot policy | `config/slot_policy_current.json` + `slot_policy.py` |
 | Overlay gate | `production=false`, `policy=off` |
 | `ppr-engine pick` | `pick_dispatch.py`; no research CLI writes this path |
-| 5-part success bar | practiced in research reports, **not** a single promotion function |
+| 5-part success bar | `ppr_engine.promotion.evaluate` — fail-closed; CLI `ppr-engine promotion-eval` |
 
 Current research that **must not** auto-promote: v4 (MAE pass, title CI includes 0), v5 (MAE fail), v6a (MAE pass vs v4, title CI includes 0), V2/V3, overlay policies.
 
@@ -123,14 +125,14 @@ Current research that **must not** auto-promote: v4 (MAE pass, title CI includes
 | M3 Models | — | No identical-input linear vs tree benchmark | High (prevents false architecture bets) | See diagnostic plan. Do not ship trees until it loses or ties ridge on OOS MAE + CI. |
 | M3 Models | `points.py` / `model.py` | No monotonic constraints | Low for linear | If trees are tested: constrain target share → receptions, carry share → rush attempts. Depth ≤ 3. |
 | M4 Volume | `ppg_v4.py` `component_ppg` | Unconstrained per-player share×budget | High for any volume model | Softmax (or simplex projection) of θ_target, θ_carry over current team skill IDs so Σ share = 1 and Σ volume = team play cap. |
-| M4 Volume | `projection_v2.py` `team_opportunity_budgets` | 2026 lagged TS mean Σ=0.666 (**33.39% leak**); RB touch column all 0 | High | Fix RB join; report 32-team leakage every board build; fail CI if mean \|Σ−1\| > 2% after reconcilation. |
+| M4 Volume | `projection_v2.py` `team_opportunity_budgets` | 2026 lagged TS mean Σ=0.666 (**33.39% leak**); RB touch was all 0 because `apply_2026` dropped `prev_backfield_touch_share` and budgets filled NaN with 0 | High | Join hist; split `rb_carry_share`; residual simplex so listed Σ is not force-inflated. CLI: `uv run ppr-engine volume-simplex`. |
 | M4 Volume | `pbp_features.py` `backfield_touch_share` | Numerator carries+targets over team rushes+targets — not RB carry share | Med | Split `rb_carry_share` vs `rb_target_share`; do not mix into one “touch share” for budget math. |
 | M5 CV | `points.py`, `model.py`, `backtest.py` | Walk-forward only; no K-Fold in src | — | Keep. Ban sklearn `KFold` in CI. |
 | M5 Cohorts | `projection_baseline.assign_cohort` | Cohorts exist; FP Accuracy Gap formula absent | Med | Optional grader: 3-year rolling production at rank slot + Maxrank/Minrank multipliers. Not a projection. |
 | M5 MC | `config.py` `MC_DRAWS=400` | Not 10k drafts; weekly noise not draft-order noise | Med | Title gate stays 400 weekly draws × 15 years × 8 slots (current protocol). 10k is a different experiment (ADP jitter). Do not change protocol mid-comparison. |
 | M5 VORP | `lineup_ev.py`, `USE_DYNAMIC_VORP=False` | No 8% RB discount; no Roster Sharpe | Low | Do not add an untested 8% RB haircut. Static VORP already beat dynamic in ablation. Sharpe can be a research column, not a ship gate. |
 | M6 Frozen | Spec A, DraftScore, slot policy, overlay, pick | Untouched by this audit | — | Keep. Research CLIs (`ppg-v4`, `ppg-v5`, `ppg-v6-rolling`, `projection-v2`) must not write `pick_dispatch` or `DRAFT_BANDS`. |
-| M6 Promotion | no single gate function | 5-part bar is documentary | Med | Add `ppr_engine.promotion.evaluate(artifact)` that returns pass/fail on MAE CI, cohorts, title CI, disruption %, overlay. Default fail-closed. |
+| M6 Promotion | `src/ppr_engine/promotion.py` | 5-part bar is now fail-closed `evaluate()`; default deny; never writes `pick_dispatch` | Med | Wire research CLIs to emit an artifact JSON and call `ppr-engine promotion-eval`. |
 
 ---
 
@@ -157,14 +159,16 @@ Command (once implemented): `uv run ppr-engine linear-vs-tree --league 8`
 
 ## Volume reconciliation gap (exact)
 
-**2026 skill board, lagged target share, 32 teams**
+**2026 skill board, lagged target share, 32 teams** (recomputed 2026-08-25 after the RB join fix; TS hole unchanged)
 
-- Mean Σ = **0.6661**
-- Mean leakage = **33.39%** underallocation (`1 − Σ`)
+- Mean Σ = **0.6664** (was 0.6661)
+- Mean leakage = **33.36%** underallocation (`1 − Σ`)
 - Max Σ = 0.897 (MIN); min Σ = 0.388 (NYJ)
 - Teams with Σ > 1.15: **0**
 - Teams with Σ < 0.70: **22 / 32**
-- RB touch Σ: **0.00 on every team** (audit broken)
+- RB `backfield_touch_share` Σ: mean **0.40** (definitionally ~0.50 even on a full roster)
+- RB carry share of team RB carries on the ADP board: mean Σ **0.795** (coverage 0.804). **Not zeros.** The original all-zero column was `apply_2026` dropping `prev_backfield_touch_share` and `team_opportunity_budgets` filling missing with 0.
+- Residual simplex `|Σ−1|` including the leftover bucket: **0.00**. Listed-only softmax would hide the 33% hole.
 
 **Historical realized target share (in-season, same-season roster):** mean leakage **0.16%** — the identity holds.
 
@@ -180,7 +184,7 @@ Do not touch Spec A / DraftScore / slot policy / overlay / pick until a research
 
 1. **Keep the target split.** PPG MAE and games MAE stay separate headlines. Season PPR is the product, reported after the split. Validation: `uv run ppr-engine ppr-points-audit`.
 
-2. **Volume simplex (highest-leverage new code).** New research module `src/ppr_engine/volume_simplex.py`: team play cap from lagged dropbacks/rushes (or schedule-implied totals); player logits from shrunk shares + vacated + draft capital; `softmax` within team × (pass targets vs rush attempts). Leakage CSV must show mean \|Σ−1\| < 0.02. Wire into v4-style component PPG only. Validation: unit test on a 4-player toy roster + `uv run ppr-engine ppg-v4` comparison (research).
+2. **Volume simplex (highest-leverage new code).** Research module `src/ppr_engine/volume_simplex.py`: team play cap from lagged dropbacks/RB carries; residual bucket keeps the 33% ADP-board hole instead of softmax-inflating listed players; `listed_softmax` mode is available as the dishonest comparison. Leakage CSV must show mean \|Σ−1\| < 0.02 **including residual**. Not wired into v4 component PPG yet. Validation: `uv run ppr-engine volume-simplex`.
 
 3. **Do not add more snap-proxy “routes.”** v4 route tiers and v5 xFP already lost or failed title. Next efficiency work is PFF-style YBC (OL × opponent run-D) vs YAC (player) **if and only if** licensed grades exist. Otherwise skip.
 
@@ -194,7 +198,7 @@ Do not touch Spec A / DraftScore / slot policy / overlay / pick until a research
 
 8. **Ensemble of public point projections:** still blocked (`output/ppg_v6_ensemble_data_gap.md`). Ingest dated CBS/ESPN/NumberFire **points**, not ADP.
 
-9. **Promotion lock.** Implement fail-closed `promotion.evaluate`. Required: MAE CI vs the incumbent research champ (today: v4 blend or v6a hybrid on PPG; prior×e_games on season points); cohort tables; year-block CI; championship Δ vs production lo > 0; disruption % disclosed (v6a was 92.5% — treat high rewrite as a cost, not a plus).
+9. **Promotion lock.** `ppr_engine.promotion.evaluate` is fail-closed. Required: MAE CI vs the incumbent research champ (today: v4 blend or v6a hybrid on PPG; prior×e_games on season points); cohort tables; year-block CI; championship Δ vs production lo > 0; disruption % disclosed (v6a was 92.5% — treat high rewrite as a cost, not a plus). Command: `uv run ppr-engine promotion-eval --v6a`.
 
 10. **Scoring lock.** Any new file that scores PPR must call `scoring_hash()` and assert `dae0e05e986e5fe0`.
 

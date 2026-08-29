@@ -15,7 +15,7 @@ from ppr_engine.ingest import load_table
 from ppr_engine.lineup_ev import replacement_ppg
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
 from ppr_engine.points import _fit_ridge
-from ppr_engine.scoring_spec import scoring_hash, scoring_spec
+from ppr_engine.scoring_spec import assert_locked_scoring, scoring_hash, scoring_spec
 
 MODEL_VERSION = "projection_baseline_v3_2026.08.22_research"
 RESIDUAL_FEATURES = [
@@ -385,6 +385,7 @@ def _fmt(v, d: int = 2):
 
 def run_projection_baseline() -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="projection_baseline")
     matrix = load_table("feature_matrix")
     print("  walk-forward baseline + V3 residuals…")
     oos, gates = walkforward_residual(matrix)

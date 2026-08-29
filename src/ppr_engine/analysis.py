@@ -15,10 +15,12 @@ from ppr_engine.config import (
 )
 from ppr_engine.ingest import load_table, save_table
 from ppr_engine.paths import OUTPUT_DIR, ensure_dirs
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 
 def run_analysis(matrix: pd.DataFrame | None = None) -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="analysis")
     df = matrix if matrix is not None else load_table("feature_matrix")
     df = df[df["season"].isin(SEASONS)].copy()
     eligible = df[df["games"] >= MIN_GAMES].copy()

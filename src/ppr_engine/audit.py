@@ -37,6 +37,7 @@ from ppr_engine.model import (
     feature_set,
 )
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 BORDERLINE_FRAC = 0.05
 RELIABILITY_BINS = 10
@@ -85,6 +86,7 @@ def run_audit(
 ) -> dict:
     """Compute the full bottleneck audit and write json + markdown."""
     ensure_dirs()
+    assert_locked_scoring(where="audit")
     df = matrix if matrix is not None else load_table("feature_matrix")
     if preds is None:
         path = OUTPUT_DIR / "backtest_predictions.csv"

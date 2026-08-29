@@ -25,6 +25,7 @@ from ppr_engine.config import (
 
 
 SCORING_SPEC_VERSION = "ppr_8team_v1"
+LOCKED_HASH = "dae0e05e986e5fe0"
 
 
 def scoring_spec() -> dict:
@@ -52,3 +53,12 @@ def scoring_spec() -> dict:
 def scoring_hash(spec: dict | None = None) -> str:
     payload = json.dumps(spec or scoring_spec(), sort_keys=True, default=str).encode()
     return hashlib.sha256(payload).hexdigest()[:16]
+
+
+def assert_locked_scoring(*, where: str = "") -> str:
+    """Fail closed if league scoring drifted. Call before writing any PPR total/MAE artifact."""
+    h = scoring_hash()
+    loc = f" ({where})" if where else ""
+    if h != LOCKED_HASH:
+        raise SystemExit(f"Scoring hash mismatch{loc}: code={h} required={LOCKED_HASH}")
+    return h

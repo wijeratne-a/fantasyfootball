@@ -1,0 +1,53 @@
+{
+  "description": "Deliberate fillna(0) on share-like columns that are not the missing-vs-zero bug. Each entry requires a justification. Do not use this file to hide an unmarked left-join that feeds a multiplier or bin.",
+  "entries": [
+    {
+      "file_path": "analysis.py",
+      "filled_column": "vacated_touch_share",
+      "check_type": "left_join_fillna",
+      "justification": "Research diagnostic only (_rb_dive). fillna(0) sits in front of `>= 0.15`; pandas NaN >= 0.15 is False, so the fill is equivalent to leaving NaN. Not a multiplier, not Spec A."
+    },
+    {
+      "file_path": "analysis.py",
+      "filled_column": "vacated_target_share",
+      "check_type": "left_join_fillna",
+      "justification": "Research diagnostic only (_wr_dive). Threshold comparison; NaN fails the inequality without the fill. Not a multiplier."
+    },
+    {
+      "file_path": "analysis.py",
+      "filled_column": "prev_target_share",
+      "check_type": "left_join_fillna",
+      "justification": "Research trap diagnostic (`< 0.12`). NaN < 0.12 is False, fillna(0) is True — this one IS a missing-vs-zero for a filter, but the output is an elite-rate table, not e_games/e_ppg/DraftScore. Documented here rather than patched: changing it would retitle a research trap, not a production number."
+    },
+    {
+      "file_path": "analysis.py",
+      "filled_column": "backfield_touch_share",
+      "check_type": "left_join_fillna",
+      "justification": "Research trap `ambiguous_backfield` (`< 0.50`). Same threshold-equivalence class as vacated flags. Not on a production path."
+    },
+    {
+      "file_path": "context_features.py",
+      "filled_column": "prev_target_share",
+      "check_type": "left_join_fillna",
+      "justification": "role_floor uses `ts >= 0.12`. NaN >= 0.12 is False, identical to filling 0. Missing share does not grant a role floor. Context feature, not Spec A."
+    },
+    {
+      "file_path": "context_features.py",
+      "filled_column": "prev_backfield_touch_share",
+      "check_type": "left_join_fillna",
+      "justification": "role_floor uses `bf >= 0.25`. NaN >= 0.25 is False, identical to filling 0. Conservative (missing does not look like a measured role)."
+    },
+    {
+      "file_path": "player_explainability.py",
+      "filled_column": "mean_snap_share",
+      "check_type": "left_join_fillna",
+      "justification": "Ranking/report filters (`>= 0.70`). Research explainability only; role_rz_gap / catchable-rate remain not adopted. NaN fails the inequality without a fill."
+    },
+    {
+      "file_path": "player_explainability.py",
+      "filled_column": "carry_share",
+      "check_type": "left_join_fillna",
+      "justification": "Ranking/report filters for workhorse RBs (`>= 0.35` / `>= 0.45`). Research only. Missing carry share must not look like a workhorse; fillna(0) matches NaN comparison."
+    }
+  ]
+}

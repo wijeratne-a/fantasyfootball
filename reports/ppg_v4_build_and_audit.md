@@ -48,21 +48,9 @@ If optimal `w` is 0 or ~0.1, the component model adds nothing on that position: 
 
 ## 5. Cohorts where the component model can beat prior PPG
 
-Rookies have no prior PPG. The `assign_cohort` "rookie" slice still contains a handful of rows with a lagged PPG (n=13); those are not the test. The real rookie set is `cohort=rookie` in the OOS file: **n=2,351** player-seasons with no usable prior NFL PPG.
+Rookies have no prior PPG. Fallback is train positional-mean PPG vs component volume from draft-round history × position-mean efficiency.
 
-| Position | n | Pos-mean fallback MAE | Component t2 MAE | Improvement |
-|---|---:|---:|---:|---:|
-| ALL | 2351 | 4.009 | 2.953 | 1.056 |
-| QB | 270 | 6.472 | 5.051 | 1.421 |
-| RB | 670 | 3.826 | 3.004 | 0.821 |
-| WR | 917 | 4.223 | 2.835 | 1.388 |
-| TE | 494 | 2.511 | 1.956 | 0.555 |
-
-This is the only place the component model is *required*: prior PPG does not exist. Draft-round × team-budget volume plus shrunk position-mean efficiency beats a positional PPG mean by a wide margin. Route tier 2 vs 3 is a rounding error on rookies (they have no prior NFL routes).
-
-Veteran cohorts (prior PPG defined):
-
-| Cohort | Position | prior MAE | blend t3 | blend t2 | n |
+| Cohort | Position | prior/fallback MAE | blend t3 | blend t2 | n |
 |---|---|---:|---:|---:|---:|
 | veteran_role_change | ALL | 3.036 | 2.827 | 2.821 | 2345 |
 | veteran_role_change | QB | 4.832 | 4.491 | 4.484 | 410 |
@@ -73,23 +61,17 @@ Veteran cohorts (prior PPG defined):
 | veteran_stable | WR | 2.928 | 2.693 | 2.677 | 223 |
 | veteran_stable | TE | 2.407 | 2.183 | 2.150 | 244 |
 | veteran_injury_return | ALL | 3.465 | 3.054 | 3.053 | 120 |
+| veteran_injury_return | QB | 4.021 | 3.921 | 3.950 | 27 |
+| veteran_injury_return | WR | 3.774 | 3.155 | 3.156 | 60 |
+| veteran_injury_return | TE | 2.450 | 2.162 | 2.134 | 33 |
+| year2_3_wr | ALL | 2.927 | 2.835 | 2.844 | 877 |
 | year2_3_wr | WR | 2.927 | 2.835 | 2.844 | 877 |
+| rb_committee | ALL | 3.172 | 2.886 | 2.885 | 1843 |
+| rb_committee | RB | 3.172 | 2.886 | 2.885 | 1843 |
+| te_hierarchy | ALL | 2.113 | 2.012 | 2.019 | 329 |
 | te_hierarchy | TE | 2.113 | 2.012 | 2.019 | 329 |
+| qb_component | ALL | 4.826 | 4.544 | 4.536 | 221 |
 | qb_component | QB | 4.826 | 4.544 | 4.536 | 221 |
-
-Role-change and injury-return are the next-best component use cases after rookies. Year-2/3 WR blend still beats prior PPG, but the margin is smaller (~0.08–0.09).
-
-Year-block bootstrap on **blend_t2 − prior_ppg** (negative = blend better), veterans:
-
-| Position | Δ MAE | 95% CI |
-|---|---:|---|
-| ALL | −0.219 | [−0.268, −0.167] |
-| QB | −0.260 | [−0.358, −0.178] |
-| RB | −0.290 | [−0.385, −0.181] |
-| WR | −0.213 | [−0.285, −0.141] |
-| TE | −0.107 | [−0.150, −0.065] |
-
-All four CIs exclude 0. The blend (not the raw component, not the route-tier swap) is the thing that beats prior PPG.
 
 ## 6. TE blocking exclusion and receiving-RB tests
 
@@ -98,28 +80,29 @@ All four CIs exclude 0. The blend (not the raw component, not the route-tier swa
 | te_all | 1380 | 2.3959 | 2.3506 | -0.0448 | -0.1362 | 0.0591 | False | False |
 | blocking_te_high_snap_low_tprr | 32 | 3.0448 | 2.8170 | -0.2302 | -0.4026 | -0.0885 | True | False |
 
-Tier 2 still does **not** exclude pass-block snaps. The blocking-TE subgroup (snap-proxy participation >70% and TPRR below the TE median, n=32) shows a **larger** error cut than TE overall (−0.230 vs −0.045), and that subgroup CI excludes 0. That is evidence for the blocking-contamination mechanism, on a small sample. Receiving RBs (n=950) do **not** improve more than RB overall; CI includes 0.
+Tier 2 still does **not** exclude pass-block snaps. If the blocking-TE subgroup does not improve more than TE overall, the mechanism (blocking contamination) is unproven with this proxy.
+
+| group | n | tier3_mae | tier2_mae | delta_vs_tier3 | ci_low | ci_high |
+|---|---|---|---|---|---|---|
+| rb_all | 1843 | 3.0161 | 3.0039 | -0.0125 | -0.0329 | 0.0000 |
+| receiving_rb | 950 | 3.0973 | 3.0905 | -0.0070 | -0.0187 | 0.0000 |
 
 ## NGS residual subset
 
-Covered n=1,268 OOS rows (WR/TE sep+YACOE or RB RYOE). On the 1,238 of those with prior PPG: NGS residual MAE 2.97 vs prior 3.19 (CI on Δ excludes 0) but **vs the v4 blend 2.96** — NGS adds nothing once the component blend is present. Coverage is ~12% sep/YACOE and ~4% RYOE. Too small to re-rate a draft board. Missing NGS is left null, never imputed.
+Covered n=1268, MAE=3.007. Coverage is lagged sep/YACOE ~12% and RYOE ~4% of player-seasons — too small to re-rate a full draft board. Missing NGS is left null, never imputed.
 
 ## 7. Verdict
 
-Walk-forward `k` (last train year): volume rates typically **k=4**, TD rates **k=12–60** (heavier, as required). Blend weights from nested walk-forward: QB ~0.4, RB ~0.6, WR ~0.5, TE ~0.4. The component model is worth 40–60% of the blend, not ~0.
-
 | Position | Best model | PPG MAE | Improvement vs prior_ppg_only | Route tier used | Ship decision |
 |---|---|---:|---:|---|---|
-| QB | component_blend_tier2 | 4.140 | 0.260 (CI excludes 0) | n/a (volume-driven) | PPG-MAE gate passed; **not** wired to production |
-| RB | component_blend_tier2 | 2.885 | 0.287 (CI excludes 0) | pbp_on_field (≈ snap_proxy) | PPG-MAE gate passed; **not** wired to production |
-| WR | component_blend_tier2 | 2.809 | 0.214 (CI excludes 0) | pbp_on_field (≈ snap_proxy) | PPG-MAE gate passed; **not** wired to production |
-| TE | component_blend_tier2 | 2.051 | 0.106 (CI excludes 0) | pbp_on_field (≈ snap_proxy) | PPG-MAE gate passed; **not** wired to production |
+| QB | component_blend_tier2 | 4.140 | 0.260 | n/a (volume-driven) | research-only; not wired to production |
+| RB | component_blend_tier2 | 2.885 | 0.287 | pbp_participation_on_field | research-only; not wired to production |
+| WR | component_blend_tier2 | 2.809 | 0.214 | pbp_participation_on_field | research-only; not wired to production |
+| TE | component_blend_tier2 | 2.051 | 0.106 | pbp_participation_on_field | research-only; not wired to production |
 
-Rookies (no prior PPG): ship the **component** (draft-round volume + shrunk efficiency) instead of positional-mean fallback. That would change every `no_prior_ppg` / rookie row on a research board; it is still **not** in `ppr-engine pick`.
+No production board swap. Current `board_2026.csv` `exp_ppg` / `ppg_prior` stay as they are. If a later gate promotes v4 for a named cohort only, re-score that cohort's `e_ppg` in a research board — not in `ppr-engine pick`.
 
-ppg_v4 is **not** mixed into DraftScore, Spec A, slot policy, or the live queue. V2 already lost a championship MC at slot 1 after winning a prettier ranking metric. A PPG-MAE win is necessary, not sufficient. Next gate if anyone wants promotion: swap only `e_ppg` in the existing championship protocol.
+ppg_v4 is **not** mixed into DraftScore. Keep `E[SeasonPPR] = E[PPG|active] × E[GamesActive]` with the existing `e_games` workstream. If nothing here beats prior PPG with a CI excluding zero, the engine should keep using **prior PPG × e_games** for veterans.
 
-Keep `E[SeasonPPR] = E[PPG|active] × E[GamesActive]` with the existing `e_games` workstream. Veterans in production should keep **prior PPG × e_games** until that title test passes.
-
-Artifacts: `output/ppg_v4_model_comparison.csv`, `output/ppg_v4_cohort_results.csv`, `output/ppg_v4_rookie_results.csv`, `output/route_tier_ablation.csv`, `output/te_blocking_exclusion_test.csv`, `output/receiving_rb_route_tier_test.csv`, `output/ppg_v4_blend_weight_curves.csv`, `output/route_field_relabel_map.csv`, `output/route_tier_feasibility.md`.
+Artifacts: `output/ppg_v4_model_comparison.csv`, `output/ppg_v4_cohort_results.csv`, `output/route_tier_ablation.csv`, `output/te_blocking_exclusion_test.csv`, `output/receiving_rb_route_tier_test.csv`, `output/ppg_v4_blend_weight_curves.csv`, `output/route_field_relabel_map.csv`, `output/route_tier_feasibility.md`.
 

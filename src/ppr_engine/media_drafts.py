@@ -11,6 +11,14 @@ from ppr_engine.names import norm_name
 from ppr_engine.paths import DATA_DIR
 
 MEDIA_PATH = DATA_DIR / "media_perfect_drafts.json"
+# half-PPR / 12-team hypothesis tags. Not converted. Never a points-training or MAE source.
+POINTS_ACCURACY_EXCLUDED = True
+POINTS_ACCURACY_EXCLUSION_REASON = (
+    "data/media_perfect_drafts.json is labeled half_ppr / 12-team. "
+    "No reception-level conversion to 1.0 PPR or 8-team roster restatement exists. "
+    "Eligible uses: strategy-tag translation and named-call hit rates on this league's already-scored boards. "
+    "Ineligible: points training, PPG MAE, season-PPR accuracy, or promotion.evaluate evidence."
+)
 
 STRATEGY_RULES = {
     "hero_rb": {"r1_6_open": "rb_wr"},

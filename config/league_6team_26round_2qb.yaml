@@ -1,0 +1,36 @@
+# 6-team / 26-round league profile for the foundations draft simulation engine.
+# Separate from the other agent's live draft-assistant UI.
+# Does not mutate 8-team production ROSTER / LEAGUE_TEAMS / DRAFT_ROUNDS.
+#
+# Scoring lock id `ppr_8team_v1` / hash dae0e05e986e5fe0 is a documentation fact:
+# the lock is named for the original 8-team product. This file does not change
+# the scoring hash or Spec A.
+#
+# Starter list sums to 16. Brief requested "14 bench" (26-12). Listed slots win:
+# 26 rounds − 16 starters = 10 remaining picks treated as bench.
+
+profile_id: league_6team_26round_2qb
+n_teams: 6
+n_rounds: 26
+scoring_lock_id: ppr_8team_v1
+scoring_lock_hash: dae0e05e986e5fe0
+mutates_eight_team_defaults: false
+simulation_only: true
+starters:
+  QB: 2
+  RB: 3
+  WR: 3
+  TE: 2
+  FLEX: 3
+  K: 2
+  DEF: 1
+flex_positions: [RB, WR, TE]
+requested_bench: 14
+effective_bench: 10
+bench_arithmetic_note: "Brief 14 bench assumes 12 starters. Listed 2QB/3RB/3WR/2TE/3FLEX/2K/1DEF = 16; 26-16=10."
+adp_fresh_hours_block: 72
+forecast_identity_required: prior_ppg_x_bins
+reject_identities: [ridge_x_bins, legacy, legacy_unverified]
+fse_numeric_perturbation: false
+use_uncalibrated_p10_p90_as_outcomes: false
+overlay_production: false

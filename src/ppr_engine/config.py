@@ -326,3 +326,33 @@ DC_WIKI_URL = (
     "https://en.wikipedia.org/wiki/List_of_current_National_Football_League_defensive_coordinators"
 )
 WIKI_PARSE_API = "https://en.wikipedia.org/w/api.php"
+
+# --- Separate 6-team 26-round product (does NOT mutate 8-team production defaults) ---
+# Frozen 8-team surfaces keep LEAGUE_TEAMS=8, ROSTER, DRAFT_ROUNDS=15, scoring lock.
+# Listed starters: 2QB / 3RB / 3WR / 2TE / 3FLEX / 2K / 1DEF = 16. Bench = 26-16 = 10.
+# The product brief's "26-12=14" does not match that starter list; listed slots win.
+SIX_TEAM_26_PROFILE_ID = "six_team_26round_v1"
+SIX_TEAM_26_TEAMS = 6
+SIX_TEAM_26_ROUNDS = 26
+SIX_TEAM_26_STARTERS = {
+    "QB": 2,
+    "RB": 3,
+    "WR": 3,
+    "TE": 2,
+    "FLEX": 3,
+    "K": 2,
+    "DEF": 1,
+}
+SIX_TEAM_26_FLEX_POSITIONS = ("RB", "WR", "TE")
+SIX_TEAM_26_BENCH = SIX_TEAM_26_ROUNDS - sum(SIX_TEAM_26_STARTERS.values())
+SIX_TEAM_26_PROFILE = {
+    "profile_id": SIX_TEAM_26_PROFILE_ID,
+    "n_teams": SIX_TEAM_26_TEAMS,
+    "n_rounds": SIX_TEAM_26_ROUNDS,
+    "starters": dict(SIX_TEAM_26_STARTERS),
+    "flex_positions": list(SIX_TEAM_26_FLEX_POSITIONS),
+    "bench": SIX_TEAM_26_BENCH,
+    "scoring_lock_id": "ppr_8team_v1",
+    "scoring_lock_hash": "dae0e05e986e5fe0",
+    "mutates_eight_team_defaults": False,
+}

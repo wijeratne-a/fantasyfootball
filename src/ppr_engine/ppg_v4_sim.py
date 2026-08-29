@@ -44,6 +44,7 @@ from ppr_engine.ppg_v4 import (
     _rookie_volume_lookup,
     _team_table,
     component_ppg,
+    confirm_scoring,
     prepare_table,
     year_block_delta_ci,
 )
@@ -473,7 +474,7 @@ def run_ppg_v4_sims(*, n_teams: int = LEAGUE_TEAMS, n_draws: int | None = None, 
     ensure_dirs()
     n_teams = normalize_league(n_teams)
     n_draws = MC_DRAWS if n_draws is None else int(n_draws)
-    print(f"  scoring hash {scoring_hash()}", flush=True)
+    print(f"  scoring hash {confirm_scoring()}", flush=True)
     print("  loading matrix + v4 OOS…", flush=True)
     matrix = load_table("feature_matrix")
     hist, _ = prepare_table(matrix)

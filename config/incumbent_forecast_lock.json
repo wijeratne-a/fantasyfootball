@@ -1,0 +1,15 @@
+{
+  "lock_id": "incumbent_prior_ppg_x_bins_2026.08.28",
+  "forecast_identity": "prior_ppg_x_bins",
+  "forecast_identity_version": "prior_ppg_x_bins_v1",
+  "scoring_lock_id": "ppr_8team_v1",
+  "scoring_lock_hash": "dae0e05e986e5fe0",
+  "status": "incumbent",
+  "metric": "mae",
+  "mae": 45.05,
+  "n": 6534,
+  "evaluation_artifact": "output/season_ppr_benchmark_history.csv",
+  "evaluation_as_of_policy": "walk_forward_player_season",
+  "e_games_identity": "production_bins",
+  "notes": "Locked veteran season-PPR incumbent: prior PPG × expected-games bins. Not ridge. Not a promotion.evaluate() re-promotion."
+}

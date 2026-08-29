@@ -25,6 +25,7 @@ from ppr_engine.league import normalize_league
 from ppr_engine.lineup_ev import replacement_ppg, team_bye_table
 from ppr_engine.market import eligible_history
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 OPPONENTS = ("adp", "human", "adversarial")
 ADP_MARGIN = 0.005  # ship only if ADP-greedy ΔP(title) > 0.5pp
@@ -82,6 +83,7 @@ def run_te_tier_grid(
     slots: tuple[int, ...] = TE_TIER_SLOTS,
 ) -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="te_tier_grid")
     n_teams = normalize_league(n_teams)
     slots = tuple(int(s) for s in slots if 1 <= int(s) <= n_teams)
     df = load_table("feature_matrix")

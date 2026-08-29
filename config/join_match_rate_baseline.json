@@ -1,0 +1,31 @@
+{
+  "as_of_board": "output/board_2026_8.csv",
+  "threshold_pp": 5.0,
+  "features": {
+    "injury_out_weeks": {
+      "baseline_match_rate": 1.0,
+      "explained": true,
+      "explanation": "After the covered-season fill, every boarded player with a GSIS id and matched_history has an explicit Out-week count (0 if never listed). The 27 ADP names without player_id are unmatched rookies, already documented in reports/jefferson_e_points_anomaly.md; they are excluded from this denominator."
+    },
+    "player_id": {
+      "baseline_match_rate": 0.8761467889908257,
+      "explained": true,
+      "explanation": "27/218 ADP-board players have no GSIS id yet (unmatched draftees). Expected every year until nflverse ids land; not a join regression."
+    },
+    "prev_backfield_touch_share": {
+      "baseline_match_rate": 0.8656716417910447,
+      "explained": true,
+      "explanation": "9/67 boarded RBs have no N-1 PBP share — rookies / unmatched ids. Non-RBs stay NaN by design (attach_rb_volume_shares). A collapse toward 0.0 match would recreate the dropped-column touch-share bug."
+    },
+    "prev_target_share": {
+      "baseline_match_rate": 0.860655737704918,
+      "explained": true,
+      "explanation": "17/122 boarded WR/TE lack N-1 target share (rookies / unmatched). Not a silent zero."
+    },
+    "vacated_target_share": {
+      "baseline_match_rate": 0.837696335078534,
+      "explained": true,
+      "explanation": "Vacated-volume is a team-pos grain; some matched players have no vacated row because nobody of that pos left. Null here is not filled into e_games."
+    }
+  }
+}

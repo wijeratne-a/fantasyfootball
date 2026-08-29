@@ -1,6 +1,6 @@
 # Route-tier feasibility
 
-Generated 2026-08-25T06:09:21.893424+00:00 for `ppg_v4_2026.08.25_research`.
+Generated 2026-08-25T17:22:05.863355+00:00 for `ppg_v4_2026.08.25_research`.
 Production DraftScore / Spec A / slot policy / pick queue were not modified.
 
 ## Scoring lock

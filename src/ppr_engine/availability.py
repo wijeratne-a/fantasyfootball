@@ -11,6 +11,7 @@ from ppr_engine.market import adp_pos_rank
 
 
 def _bin_prev_games(g) -> str:
+    # NaN is genuinely unknown (no prior NFL season), not a measured 0 games.
     if pd.isna(g):
         return "unk"
     x = float(g)
@@ -26,6 +27,7 @@ def _bin_prev_games(g) -> str:
 
 
 def _bin_exp(y) -> str:
+    # NaN is genuinely unknown (undrafted / missing roster year), not 0 years.
     if pd.isna(y):
         return "unk"
     x = float(y)
@@ -53,6 +55,10 @@ def _prev_games_col(df: pd.DataFrame) -> pd.Series:
 
 
 def _bin_injury(w) -> str:
+    # NaN means the injury feed did not cover this season (or player_id is
+    # missing), not "never listed." Covered-season never-listed is filled to 0
+    # in features._fillna_injury_weeks_covered_seasons before this bin runs.
+    # Treating that remaining NaN as unk is deliberate: unknown feed ≠ healthy.
     if pd.isna(w):
         return "unk"
     x = float(w)

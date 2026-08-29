@@ -25,6 +25,7 @@ from ppr_engine.league import normalize_league
 from ppr_engine.lineup_ev import replacement_ppg, team_bye_table
 from ppr_engine.market import eligible_history
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 POLICIES: list[dict] = [
     {"name": "shipped", "rules": {}},
@@ -100,6 +101,7 @@ def run_turn_policy_grid(
     slots: tuple[int, ...] = TURN_POLICY_SLOTS,
 ) -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="turn_policy_grid")
     n_teams = normalize_league(n_teams)
     slots = tuple(int(s) for s in slots if 1 <= int(s) <= n_teams)
     df = load_table("feature_matrix")

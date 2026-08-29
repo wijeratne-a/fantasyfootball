@@ -32,6 +32,16 @@ from ppr_engine.ingest import load_or_fetch_adp, load_table, save_table
 from ppr_engine.model import fit_p_elite, predict_p_elite
 from ppr_engine.points import attach_e_ppg_z, fit_e_ppg, predict_e_ppg
 from ppr_engine.paths import OUTPUT_DIR, ensure_dirs
+from ppr_engine.board_contract import (
+    INCUMBENT_IDENTITY,
+    RIDGE_DISPLAY_IDENTITY,
+    IncumbentUnavailable,
+    assign_incumbent_and_ridge_display,
+    attach_identity_aliases,
+    inspect_data_health,
+    write_board_with_manifest,
+)
+from ppr_engine.scoring_spec import assert_locked_scoring
 from ppr_engine.names import last_first_token, norm_name
 from ppr_engine.scheme_era import era_flags, era_interactions
 from ppr_engine.scoring import canon_pos
@@ -81,6 +91,9 @@ def _attach_visible_flags(board: pd.DataFrame) -> pd.DataFrame:
             bits.append("adp_stale")
         confs.append(c)
         reasons.append("; ".join(bits))
+    out["data_completeness"] = confs
+    # Frozen pick_dispatch still keys player dicts on information_confidence.
+    # Same join-completeness value, not a calibration claim.
     out["information_confidence"] = confs
     out["confidence_reasons"] = reasons
     out["role_uncertainty"] = (
@@ -90,15 +103,17 @@ def _attach_visible_flags(board: pd.DataFrame) -> pd.DataFrame:
         if "year_2_or_3" in out.columns
         else False
     )
-    out["team_change"] = False
     out["new_qb_context"] = out["new_qb"].astype(bool) if "new_qb" in out.columns else False
     out["new_coach_context"] = out["new_hc"].astype(bool) if "new_hc" in out.columns else False
-    out["vacated_volume_context"] = pd.to_numeric(out.get("vacated_target_share"), errors="coerce").fillna(0).gt(0.15)
+    _vac = pd.to_numeric(out.get("vacated_target_share"), errors="coerce")
+    _source_row_found = _vac.notna()
+    out["vacated_volume_context"] = _vac.fillna(0).gt(0.15)  # silent-fill-ok: no vacated-volume row means 0 share
+    _ = _source_row_found
     out["depth_chart_competition"] = out["thin_wr_room"].astype(bool) if "thin_wr_room" in out.columns else False
-    out["rookie_limited_history"] = (
-        (~out["matched_history"].astype(bool) if "matched_history" in out.columns else False)
-        | (out["short_sample"].astype(bool) if "short_sample" in out.columns else False)
-    )
+    from ppr_engine.trust_flags import attach_trust_flags, load_trust_inputs
+
+    hist, rosters, overrides = load_trust_inputs()
+    out = attach_trust_flags(out, hist=hist, rosters=rosters, overrides=overrides)
     return out
 
 
@@ -109,6 +124,7 @@ def apply_2026(
     n_teams: int | None = None,
 ) -> pd.DataFrame:
     ensure_dirs()
+    assert_locked_scoring(where="apply_2026")
     primary = normalize_league(n_teams if n_teams is not None else LEAGUE_TEAMS)
     if analysis is None:
         analysis = json.loads((OUTPUT_DIR / "analysis.json").read_text())
@@ -256,7 +272,11 @@ def apply_2026(
     board["p_elite"] = predict_p_elite(board, models, apply_short_penalty=True)
     board["p_elite_spec"] = spec
     ep_models = fit_e_ppg(hist_eligible)
-    board["e_ppg"] = predict_e_ppg(board, ep_models)
+    ridge = predict_e_ppg(board, ep_models)
+    try:
+        board = assign_incumbent_and_ridge_display(board, ridge)
+    except IncumbentUnavailable as exc:
+        raise SystemExit(str(exc)) from exc
     board["e_ppg_z"] = attach_e_ppg_z(board)
 
     scored_rows = []
@@ -332,6 +352,10 @@ def apply_2026(
                     "prev_injury_out_weeks": r.get("prev_injury_out_weeks", r.get("injury_out_weeks")),
                     "thin_wr_room": r.get("thin_wr_room"),
                     "e_ppg": None if pd.isna(r.get("e_ppg")) else round(float(r.get("e_ppg")), 3),
+                    "ridge_display_e_ppg": None
+                    if pd.isna(r.get("ridge_display_e_ppg"))
+                    else round(float(r.get("ridge_display_e_ppg")), 3),
+                    "production_forecast_identity": r.get("production_forecast_identity") or INCUMBENT_IDENTITY,
                     "e_ppg_z": None if pd.isna(r.get("e_ppg_z")) else round(float(r.get("e_ppg_z")), 3),
                     "blueprint_hits": hits,
                     "blueprint_n": len(rules),
@@ -350,20 +374,14 @@ def apply_2026(
     keep_drop = [
         "prev_rush_yards",
         "prev_rushing_qb_400",
-        "prev_target_share",
         "prev_yprr",
-        "prev_backfield_touch_share",
         "prev_offense_snap_pct",
         "prev_route_participation",
         "prev_air_yards_share",
-        "prev_sum_targets",
-        "prev_sum_carries",
         "prev_sum_receptions",
-        "prev_inside5_carry_share",
         "prev_sum_passing_attempts",
         "prev_xfp_per_game",
         "prev_tprr",
-        "prev_injury_out_weeks",
         "career_year",
         "archetype_bonus",
         "archetype_bonus_r4_6",
@@ -372,6 +390,7 @@ def apply_2026(
     for n in SUPPORTED_LEAGUE_SIZES:
         board_n = _board_for_league(out, hist_eligible, n, hist_all=matrix[matrix["season"].isin(SEASONS)])
         board_n["p_elite"] = pd.to_numeric(board_n["p_model"], errors="coerce")
+        board_n = attach_identity_aliases(board_n)
         board_n = board_n.sort_values(["adp", "pos"], ascending=[True, True], na_position="last")
         drop = [c for c in keep_drop if c in board_n.columns]
         board_out = board_n.drop(columns=drop, errors="ignore")
@@ -383,11 +402,10 @@ def apply_2026(
             weights=_shipped_sim_weights(n),
             profile=profile,
         )
-        board_out.to_csv(OUTPUT_DIR / f"board_2026_{n}.csv", index=False)
+        _write_authorized_league_board(board_out, n, primary=n == primary)
         queue.to_csv(OUTPUT_DIR / f"queue_2026_{n}.csv", index=False)
         if n == primary:
             save_table("board_2026", board_out)
-            board_out.to_csv(OUTPUT_DIR / "board_2026.csv", index=False)
             queue.to_csv(OUTPUT_DIR / "queue_2026.csv", index=False)
             try:
                 from ppr_engine.adp_snapshots import freshness_state
@@ -401,6 +419,8 @@ def apply_2026(
                     "slot": slot_n,
                     "slot_policy_version": policy_version(),
                     "adp_freshness": freshness_state(n),
+                    "forecast_identity": INCUMBENT_IDENTITY,
+                    "pick_consumes": "board_2026.csv + board_2026.csv.manifest.json",
                 }
                 (OUTPUT_DIR / "board_2026.meta.json").write_text(json.dumps(meta, indent=2, default=str))
             except Exception:
@@ -512,9 +532,95 @@ def _board_for_league(
         pd.to_numeric(board.get("health_factor"), errors="coerce").fillna(1.0)
     )
     role = pd.to_numeric(board.get("live_role_mult"), errors="coerce").fillna(1.0)
-    if bool(board.get("live_overlay_production", pd.Series(False)).astype(bool).any() if "live_overlay_production" in board.columns else False):
-        board["exp_ppg"] = ppg.fillna(0) * hf * role
-    else:
-        hist_hf = pd.to_numeric(board.get("health_factor"), errors="coerce").fillna(1.0)
-        board["exp_ppg"] = ppg.fillna(0) * hist_hf
+    overlay_on = bool(
+        board.get("live_overlay_production", pd.Series(False)).astype(bool).any()
+        if "live_overlay_production" in board.columns
+        else False
+    )
+    if overlay_on:
+        raise SystemExit(
+            "APPLY BLOCKED: injury/depth overlay production is enabled; "
+            "empty or unapproved overlay cannot write a pick-eligible board."
+        )
+    hist_hf = pd.to_numeric(board.get("health_factor"), errors="coerce").fillna(1.0)
+    board["exp_ppg"] = ppg.fillna(0) * hist_hf
+    _ = hf, role
     return board
+
+
+def _write_authorized_league_board(board_out: pd.DataFrame, n_teams: int, *, primary: bool) -> None:
+    """Write incumbent pick-eligible board + ridge display-only sibling. No FSE score merge."""
+    from datetime import datetime, timezone
+
+    health = inspect_data_health(n_teams=n_teams)
+    created = datetime.now(timezone.utc)
+    promo = {
+        "required": False,
+        "status": "incumbent_locked",
+        "decision_id": None,
+        "decision_artifact": None,
+        "authorized_by": "config/incumbent_forecast_lock.json",
+        "authorized_at_utc": created.isoformat(),
+    }
+    cols = {"e_ppg": "e_ppg", "e_games": "e_games", "e_points": "e_points"}
+    league_path = OUTPUT_DIR / f"board_2026_{n_teams}.csv"
+    write_board_with_manifest(
+        board_out,
+        league_path,
+        forecast_identity=INCUMBENT_IDENTITY,
+        forecast_identity_status="incumbent",
+        pick_eligible=True,
+        pick_eligibility_reason="locked_incumbent_and_valid_contract",
+        prediction_columns=cols,
+        promotion=promo,
+        created_at_utc=created,
+        as_of_utc=created,
+        data_health=health,
+        n_teams=n_teams,
+        now=created,
+    )
+    if primary:
+        write_board_with_manifest(
+            board_out,
+            OUTPUT_DIR / "board_2026.csv",
+            forecast_identity=INCUMBENT_IDENTITY,
+            forecast_identity_status="incumbent",
+            pick_eligible=True,
+            pick_eligibility_reason="locked_incumbent_and_valid_contract",
+            prediction_columns=cols,
+            promotion=promo,
+            created_at_utc=created,
+            as_of_utc=created,
+            data_health=health,
+            n_teams=n_teams,
+            now=created,
+        )
+    ridge_board = board_out.copy()
+    if "ridge_display_e_ppg" in ridge_board.columns:
+        ridge_board["e_ppg"] = ridge_board["ridge_display_e_ppg"]
+    if "ridge_display_e_points" in ridge_board.columns:
+        ridge_board["e_points"] = ridge_board["ridge_display_e_points"]
+    ridge_board["production_forecast_identity"] = RIDGE_DISPLAY_IDENTITY
+    ridge_path = OUTPUT_DIR / f"board_2026_{n_teams}_ridge_display.csv"
+    write_board_with_manifest(
+        ridge_board,
+        ridge_path,
+        forecast_identity=RIDGE_DISPLAY_IDENTITY,
+        forecast_identity_status="display_only",
+        pick_eligible=False,
+        pick_eligibility_reason="ridge_display_only",
+        prediction_columns=cols,
+        promotion={
+            "required": True,
+            "status": "not_approved",
+            "decision_id": None,
+            "decision_artifact": None,
+            "authorized_by": None,
+            "authorized_at_utc": None,
+        },
+        created_at_utc=created,
+        as_of_utc=created,
+        data_health=health,
+        n_teams=n_teams,
+        now=created,
+    )

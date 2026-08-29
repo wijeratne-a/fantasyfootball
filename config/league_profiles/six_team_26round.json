@@ -1,0 +1,23 @@
+{
+  "profile_id": "six_team_26round_v1",
+  "n_teams": 6,
+  "n_rounds": 26,
+  "starters": {
+    "QB": 2,
+    "RB": 3,
+    "WR": 3,
+    "TE": 2,
+    "FLEX": 3,
+    "K": 2,
+    "DEF": 1
+  },
+  "flex_positions": ["RB", "WR", "TE"],
+  "bench": 10,
+  "bench_note": "26 rounds minus 16 listed starter slots. The brief's 26-12=14 does not match 2QB/3RB/3WR/2TE/3FLEX/2K/1DEF.",
+  "scoring_lock_id": "ppr_8team_v1",
+  "scoring_lock_hash": "dae0e05e986e5fe0",
+  "forecast_identity": "prior_ppg_x_bins",
+  "mutates_eight_team_defaults": false,
+  "adp_fresh_hours_block": 72,
+  "notes": "Separate product from frozen 8-team 15-round pick path. Use ppr-engine draft-live, not pick."
+}

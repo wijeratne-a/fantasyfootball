@@ -94,6 +94,9 @@ def score_weeks(weeks: pd.DataFrame) -> pd.DataFrame:
 
 def aggregate_seasons(weeks: pd.DataFrame) -> pd.DataFrame:
     """One row per player-season with PPG and volume totals."""
+    from ppr_engine.scoring_spec import assert_locked_scoring
+
+    assert_locked_scoring(where="scoring.aggregate_seasons")
     scored = score_weeks(weeks)
     id_col = "player_id"
     name_col = "player_display_name" if "player_display_name" in scored.columns else "player_name"

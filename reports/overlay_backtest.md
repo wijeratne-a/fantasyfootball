@@ -23,7 +23,6 @@ Time-valid test of live injury overlays. Spec A is frozen. Production DraftScore
 | `tested_variable` | injury_overlay_policy |
 | `production` | False |
 
-
 **Gate:** production=`False` policy=`off`
 
 no overlay policy beat no-overlay without high harmful fades (official games_mae=4.135085691072982 vs none=4.13122033740164)
@@ -34,10 +33,10 @@ nflverse weekly reports have no August dates; 08-15/08-25/09-01 snapshots are us
 
 | Policy | Games MAE | Points MAE | Harmful fade rate | Useful fade rate | Engine starter EV | Engine title |
 |---|---:|---:|---:|---:|---:|---:|
-| none | 4.131 | 66.721 | 0.000 | 0.000 | 118.1 | 0.143 |
-| official | 4.135 | 66.789 | 0.143 | 0.048 | 118.1 | 0.143 |
-| high_confidence | 4.135 | 66.789 | 0.143 | 0.048 | 118.1 | 0.143 |
-| full | 4.136 | 66.793 | 0.176 | 0.105 | 118.1 | 0.143 |
+| none | 4.131 | 66.721 | 0.000 | 0.000 | 125.3 | 0.286 |
+| official | 4.135 | 66.789 | 0.143 | 0.048 | 125.3 | 0.286 |
+| high_confidence | 4.135 | 66.789 | 0.143 | 0.048 | 125.3 | 0.286 |
+| full | 4.136 | 66.793 | 0.176 | 0.105 | 125.3 | 0.286 |
 
 Harmful fade = discounted player who still played ≥12 games and finished elite. Useful fade = discounted player who played <8 games.
 

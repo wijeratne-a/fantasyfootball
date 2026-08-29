@@ -1,6 +1,6 @@
 # PPR points prediction: data, tracking, and measurement audit
 
-*Generated 2026-08-25 05:46 UTC · `ppr_points_prediction_audit_2026.08.25` · scoring `dae0e05e986e5fe0`*
+*Generated 2026-08-25 17:22 UTC · `ppr_points_prediction_audit_2026.08.25` · scoring `dae0e05e986e5fe0`*
 
 **Production stays unchanged.** Spec A, DraftScore, slot policy, overlay gate, and the live queue are not modified.
 

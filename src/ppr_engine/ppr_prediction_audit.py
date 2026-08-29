@@ -967,8 +967,12 @@ def write_report(baselines: pd.DataFrame, decomp: pd.DataFrame, quality: pd.Data
 
 def run_ppr_prediction_audit() -> dict:
     ensure_dirs()
+    from ppr_engine.media_drafts import POINTS_ACCURACY_EXCLUDED, POINTS_ACCURACY_EXCLUSION_REASON
+    from ppr_engine.scoring_spec import assert_locked_scoring
+
+    assert POINTS_ACCURACY_EXCLUDED, POINTS_ACCURACY_EXCLUSION_REASON
     spec = scoring_spec()
-    shash = scoring_hash(spec)
+    shash = assert_locked_scoring(where="ppr_prediction_audit")
     print(f"  scoring {spec['version']} hash {shash}", flush=True)
     matrix = load_table("feature_matrix")
     oos, baselines, decomp = walkforward_audit(matrix)

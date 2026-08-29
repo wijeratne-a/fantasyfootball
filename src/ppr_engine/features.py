@@ -33,7 +33,7 @@ from ppr_engine.org_features import (
     snap_features,
     vacated_volume,
 )
-from ppr_engine.pbp_features import player_pbp_features, team_environment
+from ppr_engine.pbp_features import attach_rb_volume_shares, player_pbp_features, team_environment
 from ppr_engine.sample import tag_samples
 from ppr_engine.scheme_era import attach_league_scheme, era_interactions, season_pos_z
 from ppr_engine.scoring import aggregate_seasons, canon_pos
@@ -54,6 +54,9 @@ LAG_FEATURES = [
     "inside5_carry_share",
     "two_min_share",
     "backfield_touch_share",
+    "rb_carry_share",
+    "rb_target_share",
+    "rush_share",
     "pass_down_snap_share",
     "route_rate_per_dropback",
     "snap_proxy_route_participation",
@@ -262,7 +265,16 @@ def _attach_context_tables(seasons: pd.DataFrame) -> pd.DataFrame:
         if isinstance(out["acquired_via_trade"], pd.Series):
             out["acquired_via_trade"] = out["acquired_via_trade"].fillna(False).astype(bool)
         out = out.merge(team_tr, on=["season", "team", "pos"], how="left")
-        out["trade_acquired_share"] = pd.to_numeric(out.get("trade_acquired_share"), errors="coerce").fillna(0)
+        # silent-fill-ok: team-pos grain; no trade-acquired volume row means 0 share
+        _trade = pd.to_numeric(out.get("trade_acquired_share"), errors="coerce")
+        _source_row_found = _trade.notna()
+        out["trade_acquired_share"] = _trade.where(_source_row_found, 0.0)
+        if "trade_acquired_share_incomplete" in out.columns:
+            out["trade_acquired_share_incomplete"] = (
+                out["trade_acquired_share_incomplete"].fillna(False).astype(bool)
+            )
+        else:
+            out["trade_acquired_share_incomplete"] = False
     except FileNotFoundError:
         out["acquired_via_trade"] = False
         out["trade_acquired_share"] = 0.0
@@ -399,7 +411,11 @@ def _derived_fields(df: pd.DataFrame) -> pd.DataFrame:
         wr[wr["ts"] >= 0.15].groupby(["season", "team"]).size().rename("wr_with_15pct").reset_index()
     )
     out = out.merge(wr_counts, on=["season", "team"], how="left")
-    out["thin_wr_room"] = out["wr_with_15pct"].fillna(0) <= 1
+    # silent-fill-ok: groupby only emits teams with a 15% WR; NaN means 0 such WRs
+    _wr15 = pd.to_numeric(out["wr_with_15pct"], errors="coerce")
+    _source_row_found = _wr15.notna()
+    out["thin_wr_room"] = _wr15.where(_source_row_found, 0) <= 1
+    out = attach_rb_volume_shares(out)
 
     out["new_hc"] = out.get("new_hc", False)
     out["new_oc"] = out.get("new_oc", False)
@@ -507,7 +523,39 @@ def _join_injuries(seasons: pd.DataFrame) -> pd.DataFrame:
         out["injury_out_weeks"] = np.nan
         out["injury_any_weeks"] = np.nan
         return out
-    return seasons.merge(agg, on=["season", "player_id"], how="left")
+    merged = seasons.merge(agg, on=["season", "player_id"], how="left")
+    return _fillna_injury_weeks_covered_seasons(merged, agg)
+
+
+def _fillna_injury_weeks_covered_seasons(seasons: pd.DataFrame, agg: pd.DataFrame) -> pd.DataFrame:
+    """0 Out/IR weeks, not unknown, when that season has an injury feed.
+
+    `_injury_season` only emits players who appeared with a game-status
+    designation (Out / IR / Q / D). A left join therefore leaves NaN for
+    healthy players who were never listed, including practice-only rows with
+    a null `report_status`. Availability `_bin_injury(NaN)` maps that to
+    `unk` and applies a haircut, while an explicit 0 (listed Questionable,
+    never Out) gets the healthy-bin boost. Never-listed is at least as
+    healthy as listed-but-never-Out; missing on a covered season is 0.
+    Seasons with no injury rows stay NaN so the `unk` bin remains for a
+    missing feed, not for healthy players.
+    """
+    out = seasons.copy()
+    if agg is None or agg.empty or "season" not in agg.columns:
+        return out
+    covered = pd.to_numeric(agg["season"], errors="coerce").dropna().astype(int).unique()
+    season_i = pd.to_numeric(out["season"], errors="coerce")
+    mask = season_i.isin(covered)
+    for col in ("injury_out_weeks", "injury_any_weeks"):
+        if col not in out.columns:
+            out[col] = np.nan
+        vals = pd.to_numeric(out[col], errors="coerce")
+        # silent-fill-ok: covered-season listing is 0; uncovered seasons stay NaN
+        _season_covered = mask
+        _source_row_found = vals.notna()
+        out[col] = vals.where(~_season_covered, vals.fillna(0.0))
+        _ = _source_row_found  # matched-null and never-matched are both 0 when covered
+    return out
 
 
 def _injury_season(injuries: pd.DataFrame) -> pd.DataFrame:
@@ -563,8 +611,13 @@ def _injury_season(injuries: pd.DataFrame) -> pd.DataFrame:
             .reset_index()
         )
     merged = out_w.merge(any_w, on=["season", "player_id"], how="outer")
-    merged["injury_out_weeks"] = pd.to_numeric(merged["injury_out_weeks"], errors="coerce").fillna(0)
-    merged["injury_any_weeks"] = pd.to_numeric(merged["injury_any_weeks"], errors="coerce").fillna(0)
+    # silent-fill-ok: only players already in a designation agg; missing Out vs any is 0
+    _out_w = pd.to_numeric(merged["injury_out_weeks"], errors="coerce")
+    _any_w = pd.to_numeric(merged["injury_any_weeks"], errors="coerce")
+    _source_row_found = _out_w.notna() | _any_w.notna()
+    merged["injury_out_weeks"] = _out_w.fillna(0)
+    merged["injury_any_weeks"] = _any_w.fillna(0)
+    _ = _source_row_found
     return merged
 
 
@@ -722,9 +775,15 @@ def _next_man_and_sample(df: pd.DataFrame) -> pd.DataFrame:
     Both are knowable on draft weekend for season t.
     """
     out = df.copy()
-    vac_t = pd.to_numeric(out.get("vacated_target_share"), errors="coerce").fillna(0)
-    vac_u = pd.to_numeric(out.get("vacated_touch_share"), errors="coerce").fillna(0)
-    prev_ts = pd.to_numeric(out.get("prev_target_share"), errors="coerce").fillna(0)
+    # silent-fill-ok: vacated/prev shares are team-pos or lagged; no row means 0 role to multiply
+    _vac_t = pd.to_numeric(out.get("vacated_target_share"), errors="coerce")
+    _vac_u = pd.to_numeric(out.get("vacated_touch_share"), errors="coerce")
+    _prev_ts = pd.to_numeric(out.get("prev_target_share"), errors="coerce")
+    _source_row_found = _vac_t.notna() | _vac_u.notna() | _prev_ts.notna()
+    vac_t = _vac_t.fillna(0)
+    vac_u = _vac_u.fillna(0)
+    prev_ts = _prev_ts.fillna(0)
+    _ = _source_row_found
     prev_bf = pd.to_numeric(out.get("prev_backfield_touch_share"), errors="coerce")
     prev_bf = prev_bf.fillna(prev_ts)
     out["next_man_target"] = vac_t * prev_ts

@@ -5,7 +5,7 @@ Production Spec A, DraftScore, slot policy, injury-overlay gate, and `ppr-engine
 
 ## 1. Data truth verdict (read this before any model number)
 
-Field-truth mismatches logged: **5**. None of them are silent relabelings of the kind that invalidated a prior route-field result: `pass_air_yards`/`rec_air_yards` are context, `_exp` fields are expectations, and source `total_fantasy_points_exp` matches this league's weights within rounding (mean |diff| = 0.01724). v5 **recomputes** xFP from components × hash `dae0e05e986e5fe0` and divides by the **same `games` column as ppg_v4**.
+Field-truth mismatches logged: **5**. None of them are silent relabelings of the kind that invalidated a prior route-field result: `pass_air_yards`/`rec_air_yards` are context, `_exp` fields are expectations, and source `total_fantasy_points_exp` matches this league's weights within rounding (mean |diff| = 0.01741). v5 **recomputes** xFP from components × hash `dae0e05e986e5fe0` and divides by the **same `games` column as ppg_v4**.
 
 **Coverage:** weekly ff_opportunity is cached **2010–2025**. No gap versus the v4 walk-forward window. 2006–2009 weekly is not in this cache; not needed for 2011–2025 folds. **Play-level tables are absent.** Every xfp_ppg number in this report is a weekly-rollup aggregate, not a play-level rebuild.
 
@@ -56,8 +56,8 @@ Target = next-season PPG when active. Veterans = `prior_ppg` and `next_ppg` defi
 | WR | v4 blend | 2.933 | 0.123 [0.051, 0.194] | -0.091 | excludes_zero |
 | TE | v4 blend | 2.053 | 0.002 [-0.029, 0.031] | -0.105 | not proven |
 
-ALL veterans: prior MAE=3.064, v4 blend MAE=2.846, v5 blend MAE=2.983 (n=6534).
-**v5 vs v4 blend on PPG MAE is proven in the wrong direction** (year-block CI entirely above 0: v5 is worse). Beating prior PPG (Δ −0.082) without beating v4 is a lateral move, not progress.
+ALL veterans: prior MAE=3.064, v4 blend MAE=2.846, v5 blend MAE=2.983, production e_ppg MAE=3.263 (n=6534).
+**v5 vs v4 blend on PPG MAE is proven in the wrong direction** (year-block CI entirely above 0: v5 is worse). Beating prior PPG without beating v4 is a lateral move, not progress.
 
 Cohort table: `output/ppg_v5_xfp_model_comparison.csv`.
 
@@ -97,9 +97,9 @@ Protocol copied from ppg_v4: 8-team snake, same playoff bracket, 400 weekly draw
 | Variant | P(title) | Δ vs production (year-block CI) | Δ vs v4 (year-block CI) | slot-1 P(title) |
 |---|---:|---|---|---:|
 | production | 0.1194 | n/a | n/a | 0.1957 |
-| v4 | 0.1309 | 0.0115 [−0.0128, 0.0488] | n/a | 0.1945 |
-| v5 | 0.1417 | 0.0224 [−0.0007, 0.0487] | 0.0109 [−0.0104, 0.0314] | 0.2010 |
-| adp | 0.1246 | n/a | n/a | 0.1367 |
+| v4 | 0.1309 | 0.0115 [-0.0128, 0.0488] | n/a | 0.1945 |
+| v5 | 0.1417 | 0.0224 [-0.0007, 0.0487] | 0.0109 [-0.0104, 0.0314] | 0.2010 |
+| adp | 0.1246 | n/a | n/a | n/a |
 Championship Δ vs production CI **includes 0 or is not strictly positive** — not proven as a title improvement over production.
 Championship Δ vs v4 CI **includes 0** — xFP is not a proven title upgrade over the previous research branch.
 
@@ -166,7 +166,7 @@ Verification: 27/27 previously-broken names now produce a non-positional-mean va
 | WR | v4 blend | 2.933 | 0.123 | -0.091 | [-0.0007, 0.0487] | [-0.0104, 0.0314] | reject |
 | TE | v4 blend | 2.053 | 0.002 | -0.105 | [-0.0007, 0.0487] | [-0.0104, 0.0314] | reject |
 
-To reconsider: (1) ingest play-level `pbp_pass`/`pbp_rush` and re-check blocking-snap zeros at snap grain; (2) retune or rebuild the source xFP model — QB mean FPOE is −1.35 PPG, a structural over-prediction, not a player-skill fact; (3) championship Δ vs production CI entirely above 0 **and** vs v4 entirely above 0, with reach-rate jump ≤ 0.25; (4) isolated PPG MAE must beat v4 with a CI excluding 0 in v5’s favor, not just beat prior PPG; (5) keep the rookie wiring fix. The 14.2% title point estimate is not a reason to reopen the MAE result.
+To reconsider: (1) ingest play-level `pbp_pass`/`pbp_rush` and re-check blocking-snap zeros at snap grain; (2) retune or rebuild the source xFP model on 2021–2025 if era drift is material; (3) championship Δ vs production CI entirely above 0 **and** vs v4 entirely above 0, with reach-rate jump ≤ 0.25; (4) keep the rookie wiring fix.
 
 ## 12. What remains uncertain or unverified
 

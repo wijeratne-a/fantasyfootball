@@ -27,6 +27,7 @@ from ppr_engine.lineup_ev import replacement_ppg, team_bye_table
 from ppr_engine.market import eligible_history, p_market_leave_one_year
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
 from ppr_engine.points import attach_e_ppg_z, e_ppg_leave_one_year, e_ppg_metrics
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 GRID_EARLY_ALPHA = (0.7, 0.8, 0.9)
 GRID_LATE_BETA = (0.5, 0.7, 0.9)
@@ -50,6 +51,7 @@ def run_draft_backtest(
     run_grid: bool = False,
 ) -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="draft_backtest")
     n_teams = normalize_league(n_teams)
     df = matrix if matrix is not None else load_table("feature_matrix")
     if preds is None:

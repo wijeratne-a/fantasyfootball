@@ -15,6 +15,7 @@ from ppr_engine.experiment_manifest import (
     shipped_draft_manifest,
 )
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
+from ppr_engine.scoring_spec import assert_locked_scoring
 
 
 def _load_json(name: str) -> dict | None:
@@ -166,6 +167,7 @@ def reconstruct_manifests() -> dict[str, dict]:
 
 def run_consistency_audit() -> dict:
     ensure_dirs()
+    assert_locked_scoring(where="consistency_audit")
     rows = reconstruct_manifests()
     pairs = []
     labels = list(rows.keys())

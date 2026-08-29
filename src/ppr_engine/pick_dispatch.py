@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -37,6 +38,12 @@ from ppr_engine.names import norm_name
 from ppr_engine.live_status import live_pick_action
 from ppr_engine.paths import OUTPUT_DIR, REPORTS_DIR, ensure_dirs
 from ppr_engine.slot_policy import policy_version
+from ppr_engine.board_contract import (
+    BoardContractError,
+    apply_production_columns,
+    format_validation_report,
+    validate_pick_board_contract,
+)
 
 
 def _round_for_overall(overall: int, n_teams: int) -> int:
@@ -837,6 +844,50 @@ def load_board_players(board: pd.DataFrame | None = None) -> tuple[pd.DataFrame,
     return board, players, med, repl
 
 
+def authorize_pick_board(
+    *,
+    board_path: Path | None = None,
+    allow_stale: bool = False,
+    now_utc: datetime | None = None,
+    requested_as_of: datetime | None = None,
+    n_teams: int = LEAGUE_TEAMS,
+) -> tuple[pd.DataFrame, dict]:
+    """Fail closed before any recommendation. --allow-stale is not a contract bypass."""
+    from pathlib import Path as _Path
+
+    path = _Path(board_path) if board_path is not None else (OUTPUT_DIR / "board_2026.csv")
+    if allow_stale:
+        raise BoardContractError(
+            "PICK BLOCKED: --allow-stale is not a contract or ADP-freshness bypass. "
+            "ADP-aware pick requires a fresh ADP snapshot under the 72-hour policy."
+        )
+    result = validate_pick_board_contract(
+        path,
+        requested_as_of=requested_as_of,
+        now_utc=now_utc,
+        adp_aware=True,
+        n_teams=n_teams,
+    )
+    disclosure = format_validation_report(result, for_pick=True)
+    print(disclosure)
+    result.raise_if_blocked()
+    raw = pd.read_csv(path)
+    board = apply_production_columns(raw, result.manifest or {})
+    mapping = (result.manifest or {}).get("prediction_columns") or {}
+    for dest, src in mapping.items():
+        if dest in {"e_ppg", "e_games", "e_points"} and src in board.columns and dest in board.columns:
+            if src != dest:
+                continue
+            # identity mapping: still the production columns
+            pass
+    return board, {
+        "manifest": result.manifest,
+        "warnings": result.warnings,
+        "disclosure": disclosure,
+        "board_path": str(path),
+    }
+
+
 def replay_slot_cards(
     *,
     slot: int = DRAFT_SLOT,
@@ -913,15 +964,20 @@ def run_pick(
     n_teams: int = LEAGUE_TEAMS,
     write_replay: bool = True,
     allow_stale: bool = False,
+    board_path: Path | None = None,
+    now_utc: datetime | None = None,
 ) -> dict:
     ensure_dirs()
     n_teams = normalize_league(n_teams)
     slot = int(slot if slot is not None else DRAFT_SLOT)
-    from ppr_engine.adp_snapshots import assert_adp_fresh
-
     assert_pick_context(slot, n_teams)
-    assert_adp_fresh(n_teams, allow_stale=allow_stale)
-    _board, players, med, repl = load_board_players()
+    _board, auth = authorize_pick_board(
+        board_path=board_path,
+        allow_stale=allow_stale,
+        now_utc=now_utc,
+        n_teams=n_teams,
+    )
+    _board, players, med, repl = load_board_players(_board)
     taken_names = parse_taken(taken)
     if overall is None:
         df = replay_slot_cards(slot=slot, n_teams=n_teams, board=_board)
@@ -933,7 +989,7 @@ def run_pick(
             print(r.get("text") or "")
         if write_replay:
             _write_report(df, slot)
-        return {"cards": df.to_dict(orient="records"), "path": str(path)}
+        return {"cards": df.to_dict(orient="records"), "path": str(path), "authorization": auth}
 
     if not taken_names:
         df = replay_slot_cards(slot=slot, n_teams=n_teams, board=_board)
@@ -947,6 +1003,7 @@ def run_pick(
         one = OUTPUT_DIR / f"pick_card_slot{slot}_p{overall}.json"
         one.write_text(json.dumps(rec, indent=2, default=str))
         print(f"  wrote {one}")
+        rec["authorization"] = auth
         return rec
 
     remaining = remaining_after_taken(players, taken_names)
@@ -980,6 +1037,7 @@ def run_pick(
     one = OUTPUT_DIR / f"pick_card_slot{slot}_p{overall}.json"
     one.write_text(json.dumps(card, indent=2, default=str))
     print(f"  wrote {one}")
+    card["authorization"] = auth
     return card
 
 
